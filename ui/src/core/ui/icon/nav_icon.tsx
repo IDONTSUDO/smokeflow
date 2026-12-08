@@ -1,7 +1,7 @@
 import * as React from "react";
 import { IconType } from "./icon";
 
-// Единый набор иконок для верхней навигации: сетка 24x24, контур 1.75px.
+// Единый набор иконок для навигации: сетка 24x24, контур 1.75px.
 const paths: Partial<Record<IconType, React.ReactNode>> = {
   [IconType.clients]: (
     <>
@@ -27,6 +27,20 @@ const paths: Partial<Record<IconType, React.ReactNode>> = {
       <path d="M18 17V5" />
     </>
   ),
+  [IconType.storage]: (
+    <>
+      <path d="M3 9 12 4l9 5v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z" />
+      <path d="M7 20v-8h10v8M7 16h10" />
+    </>
+  ),
+  [IconType.settings]: (
+    <>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+      <circle cx="8" cy="6" r="2" fill="#151425" />
+      <circle cx="16" cy="12" r="2" fill="#151425" />
+      <circle cx="10" cy="18" r="2" fill="#151425" />
+    </>
+  ),
 };
 
 export const NavIcon: React.FC<{
@@ -36,6 +50,7 @@ export const NavIcon: React.FC<{
   style?: React.CSSProperties;
 }> = ({ type, color, size = 24, style }) => (
   <svg
+    aria-hidden="true"
     xmlns="http://www.w3.org/2000/svg"
     width={size}
     height={size}

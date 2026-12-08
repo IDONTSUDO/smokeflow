@@ -4,14 +4,14 @@ import { CrudPage } from "../../core/ui/page/crud_page";
 import { ClientsModel } from "./clients_model";
 import { ClientsStore } from "./clients_store";
 
-export const ClientsScreenPath = "todo";
+export const ClientsScreenPath = "/clients";
 
 export const ClientsScreen = observer(() => {
   const store = useStore(ClientsStore);
   return (
     <>
       <CrudPage
-        pageName="todo"
+        pageName="Клиенты"
         isEditable={true}
         instanceModel={ClientsModel}
         missingKey={[]}

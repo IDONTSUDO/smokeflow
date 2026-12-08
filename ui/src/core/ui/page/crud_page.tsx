@@ -7,20 +7,11 @@ import { ModalV2 } from "../modal/modal";
 import { Pagination } from "../pagination/pagination";
 import type { ClassConstructor } from "class-transformer";
 import React, { useEffect } from "react";
-import { IconType } from "../icon/icon";
-import { NavIcon } from "../icon/nav_icon";
-import { useNavigate } from "react-router-dom";
 import { CrudTableActions, CrudTableToolbar } from "./crud_table_toolbar";
 
-const pages: { icon: IconType; name: string; path?: string; fn?: Function }[] =
-  [
-    // { icon: IconType.order, name: "Заказы", path: "" },
-
-    { icon: IconType.report, name: "Отчеты", path: "" },
-  ];
 export const CrudPage: React.FC<{
   feature: string;
-  isNeedHttpError: boolean;
+  isNeedHttpError?: boolean;
   isNeedTable?: boolean;
   body?: React.ReactNode;
   store: CrudFormStore<any, any>;
@@ -65,74 +56,24 @@ export const CrudPage: React.FC<{
     body,
     isNeedHttpError = true,
   }) => {
-    const n = useNavigate();
     const fieldReplace = searchByField[store.searchByField ?? ""];
     const rows = store.models() ?? [];
-    const columns = (rows.length
-      ? Object.keys(rows[0])
-      : replacedColumns?.map(({ name }) => name) ?? []
+    const columns = (
+      rows.length
+        ? Object.keys(rows[0])
+        : (replacedColumns?.map(({ name }) => name) ?? [])
     ).filter((name) => !missingKey?.includes(name));
     useEffect(() => {
       store.feature = feature;
     }, []);
     return (
-      <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
-        <div
-          style={{
-            display: "flex",
-            paddingLeft: 9,
-            borderBottom: "1px solid oklch(92.9% 0.013 255.508)",
-          }}
-        >
-          {pages.map((el) => (
-            <div
-              onClick={() => {
-                if (el.fn !== undefined) {
-                  el.fn();
-                }
-                if (el.path !== undefined) {
-                  n(el.path);
-                }
-              }}
-              key={el.name}
-              style={{
-                flex: "0 0 120px",
-                boxSizing: "border-box",
-                paddingTop: 10,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                textAlign: "center",
-                cursor: "pointer",
-              }}
-            >
-              <NavIcon
-                color={
-                  pageName === el.name
-                    ? "oklch(20.8% 0.042 265.755)"
-                    : "#8fa1b9"
-                }
-                type={el.icon}
-                size={24}
-                style={{ marginBottom: 4 }}
-              />
-              <TextV2
-                color={pageName === el.name ? undefined : "#8fa1b9"}
-                text={el.name}
-              />
-              <div style={{ height: 5 }}></div>
-              <div
-                style={{
-                  alignSelf: "stretch",
-                  borderBottom:
-                    pageName !== el.name
-                      ? undefined
-                      : "2px solid oklch(20.8% 0.042 265.755)",
-                }}
-              ></div>
-            </div>
-          ))}
-        </div>
+      <div
+        style={{
+          minHeight: "100dvh",
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
         <div
           style={{
             flex: 1,
@@ -168,8 +109,14 @@ export const CrudPage: React.FC<{
               >
                 <CrudTableActions
                   onCreate={() => {
-                    if (store.currentMode === CrudMode.edit && typeof instanceModel === "function") {
-                      store.loadClassInstance(instanceModel as ClassConstructor<any>, {});
+                    if (
+                      store.currentMode === CrudMode.edit &&
+                      typeof instanceModel === "function"
+                    ) {
+                      store.loadClassInstance(
+                        instanceModel as ClassConstructor<any>,
+                        {},
+                      );
                     }
                     store.currentMode = CrudMode.create;
                     store.editError = "";
@@ -183,7 +130,13 @@ export const CrudPage: React.FC<{
                   onEdit={
                     isEditable ? () => store.setMode(CrudMode.edit) : undefined
                   }
-                  active={store.currentMode === CrudMode.edit ? "edit" : store.currentMode === CrudMode.delete ? "delete" : undefined}
+                  active={
+                    store.currentMode === CrudMode.edit
+                      ? "edit"
+                      : store.currentMode === CrudMode.delete
+                        ? "delete"
+                        : undefined
+                  }
                 />
               </CrudTableToolbar>
             </>
@@ -205,7 +158,14 @@ export const CrudPage: React.FC<{
             <></>
           )}
 
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <div
+            style={{
+              flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              minWidth: 0,
+            }}
+          >
             {store.isLoading &&
             store.models !== undefined &&
             store.models()?.at(0) !== undefined ? (

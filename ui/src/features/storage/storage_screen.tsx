@@ -4,14 +4,14 @@ import { CrudPage } from "../../core/ui/page/crud_page";
 import { StorageModel } from "./storage_model";
 import { StorageStore } from "./storage_store";
 
-export const StorageScreenPath = "todo";
+export const StorageScreenPath = "/storage";
 
 export const StorageScreen = observer(() => {
   const store = useStore(StorageStore);
   return (
     <>
       <CrudPage
-        pageName="todo"
+        pageName="Склад"
         isEditable={true}
         instanceModel={StorageModel}
         missingKey={[]}

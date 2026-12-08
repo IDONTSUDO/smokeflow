@@ -44,6 +44,8 @@ export enum IconType {
   consumables,
   exit,
   left,
+  settings,
+  storage,
 }
 
 export const Icon: React.FC<{

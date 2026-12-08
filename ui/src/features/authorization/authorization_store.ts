@@ -5,14 +5,14 @@ import { AuthorizationModel } from "./authorization_model";
 import type { NavigateFunction } from "react-router-dom";
 import { AuthorizationLocalStorageRepository } from "../../core/repository/authorization_local_storage_repository";
 import { message } from "antd";
+import { ReportsScreenPath } from "../reports/reports_screen";
 
 export class AuthorizationStore extends FormState<AuthorizationModel> {
     onClickAuthButton = async () => {
-
         (await this.viewModel.validMessage<AuthorizationModel>()).map(async (model) => (await this.authorizationHttpRepository.authorization(model)).fold((s) => {
             this.authorizationLocalStorageRepository.setAuthStatus(true);
             this.authorizationLocalStorageRepository.setJwtToken(s.token);
-            this.navigate?.('/')
+            this.navigate?.(ReportsScreenPath)
         }, () => {
             message.error('ошибка авторизации');
         }))
@@ -26,7 +26,7 @@ export class AuthorizationStore extends FormState<AuthorizationModel> {
     }
     init = async (navigate?: NavigateFunction): Promise<any> => {
         super.init(navigate);
-        this.authorizationLocalStorageRepository.isAuth().map((_) => navigate?.('/'));
+        this.authorizationLocalStorageRepository.isAuth().map((_) => navigate?.(ReportsScreenPath));
 
     }
 }
