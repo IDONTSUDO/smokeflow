@@ -1,0 +1,100 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  login      String   @unique
+  password   String
+  createDate DateTime @default(now())
+}
+
+model Admin {
+  id       Int    @id @default(autoincrement())
+  login    String @unique
+  password String
+}
+
+model Client {
+  id         Int      @id @default(autoincrement())
+  createDate DateTime @default(now())
+  phone      String
+  fullName   String
+}
+
+model Storage {
+  id                 Int    @id @default(autoincrement())
+  currentBalance     Int
+  actualBalance      Int
+  name               String
+  // себе стоймость за единицу
+  unitCost           Float
+  // единицы измерения шт/гр/мл/литры
+  unitsOfMeasurement String
+  attachments        StorageAttachment[]
+}
+
+model StorageAttachment {
+  storageId Int
+  kind      String
+  name      String
+  mimeType  String
+  data      Bytes
+  storage   Storage @relation(fields: [storageId], references: [id], onDelete: Cascade)
+
+  @@id([storageId, kind])
+}
+
+model Production {
+  id     Int    @id @default(autoincrement())
+  name   String
+  input  Json?
+  // {
+  // "id": 1,
+  // "balance": 200,
+  // "name": "пленка-тип-1-20-микрон"
+  // }
+  output Json?
+  // {
+  // "id": 1,
+  // "balance": 200,
+  // "name": "пленка-тип-1-20-микрон"
+  // }
+}
+
+model Workers {
+  id       Int    @id @default(autoincrement())
+  fullName String
+}
+
+// Мощности: ресурсы производства и их доступное время (правые части ограничений ЛП)
+model Capacity {
+  id            Int    @id @default(autoincrement())
+  name          String
+  // тип ресурса: оборудование / персонал
+  resourceType  String
+  // количество единиц ресурса (станков, рабочих)
+  count         Int
+  // длительность смены, часов
+  hoursPerShift Float
+  // смен в день
+  shiftsPerDay  Int
+}
+
+// Техкарты: что и как производится (переменные и коэффициенты ЛП)
+model TechCard {
+  id                 Int    @id @default(autoincrement())
+  name               String
+  unitsOfMeasurement String
+  // себестоимость единицы продукции
+  unitCost           Float
+  // цена продажи единицы продукции
+  salePrice          Float
+  // операции: [{ capacityId, capacityName, hoursPerUnit }]
+  operations         Json
+}

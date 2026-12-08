@@ -1,0 +1,26 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "target": "es2022",
+    "allowSyntheticDefaultImports": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "forceConsistentCasingInFileNames": true,
+     "ignoreDeprecations": "6.0",
+    "moduleResolution": "bundler",
+    "noImplicitAny": false,
+    "strictPropertyInitialization": false,
+    "pretty": true,
+    "declaration": true,
+    "outDir": "./build",
+    "allowJs": true,
+    "noEmit": false,
+    "strictNullChecks":false,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "tslib": ["./node_modules/tslib/tslib.d.ts"]
+    },
+    "importHelpers": true
+  }
+}

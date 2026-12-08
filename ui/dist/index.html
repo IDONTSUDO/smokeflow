@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- <link rel="icon" type="image/svg+xml" href="/vite.svg" /> -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="/colorist-app/icons/favicon.ico"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
+    />
+
+    <title>APS</title>
+    <script
+      type="module"
+      crossorigin
+      src="/colorist-app/assets/index-B6NPnxFy.js"
+    ></script>
+    <link
+      rel="stylesheet"
+      crossorigin
+      href="/colorist-app/assets/index-BvWi8aaE.css"
+    />
+    <link rel="manifest" href="/colorist-app/manifest.webmanifest" />
+    <script
+      id="vite-plugin-pwa:register-sw"
+      src="/colorist-app/registerSW.js"
+    ></script>
+  </head>
+  <body>
+    <div class="root" id="root"></div>
+    <style>
+      ::-webkit-scrollbar {
+        width: 5px;
+        height: 5px;
+      }
+      .root {
+        height: 100%;
+      }
+
+      ::-webkit-scrollbar-track {
+        background-color: rgb(255, 255, 255);
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background-color: rgb(0, 0, 0);
+      }
+      .icon {
+        font-family: "tabler-icons" !important;
+        font-style: normal;
+        font-weight: normal;
+        font-variant: normal;
+        text-transform: none;
+        line-height: 1;
+      }
+      .icon:before {
+        content: "\ea19";
+      }
+
+      .app {
+        margin: 0 auto;
+        background: var(--bg);
+        border-radius: var(--radius-lg);
+        border: 0.5px solid var(--border);
+        overflow: hidden;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-bottom: 0.5px solid var(--border);
+        position: sticky;
+        top: 0;
+        background: var(--bg);
+        /* z-index: 10; */
+      }
+      .back-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: var(--radius);
+        border: 0.5px solid var(--border-hover);
+        background: transparent;
+        cursor: pointer;
+        color: var(--text);
+        transition: background 0.15s;
+        font-size: 16px;
+      }
+      :root {
+        --bg: #ffffff;
+        --bg-secondary: #f7f7f5;
+        --bg-danger: #fff0f0;
+        --text: #1a1a1a;
+        --text-secondary: #6b6b68;
+        --border: rgba(0, 0, 0, 0.12);
+        --border-hover: rgba(0, 0, 0, 0.25);
+        --border-focus: rgba(0, 0, 0, 0.4);
+        --danger: #c0392b;
+        --radius: 8px;
+        --radius-lg: 12px;
+      }
+    </style>
+  </body>
+</html>
