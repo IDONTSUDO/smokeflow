@@ -3,7 +3,6 @@ import { z } from "zod";
 export const planWidth = 1000;
 export const planHeight = 600;
 export const gridSize = 20;
-const margin = 20;
 export const tableWidth = 80;
 export const tableHeight = 48;
 export const seatRadius = 11;
@@ -15,6 +14,14 @@ const elementSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("seat"), id: z.string(), center: pointSchema }),
 ]);
 export const planSchema = z.array(elementSchema);
+
+export const maxFloors = 100;
+export const buildingPlanSchema = z.object({
+  floorCount: z.number().int().min(1).max(maxFloors),
+  floors: z.record(z.string(), planSchema),
+});
+
+export type BuildingPlan = z.infer<typeof buildingPlanSchema>;
 
 export type Point = z.infer<typeof pointSchema>;
 export type PlanElement = z.infer<typeof elementSchema>;
@@ -47,8 +54,8 @@ const outlineBounds = (outline: Point[]): Frame => outline.reduce(
 );
 
 export const outlinePoint = (point: Point): Point => ({
-  x: clamp(Math.round(point.x), margin, planWidth - margin),
-  y: clamp(Math.round(point.y), margin, planHeight - margin),
+  x: Math.round(point.x),
+  y: Math.round(point.y),
 });
 
 export const outlineCenter = (outline: Point[]): Point | null => {
@@ -101,13 +108,6 @@ export const isInsideFrame = (element: PlanElement, frame: Frame): boolean => {
 export const moveSelection = (
   elements: PlanElement[], selectedIds: ReadonlySet<string>, dx: number, dy: number,
 ): PlanElement[] => {
-  for (const element of elements) {
-    if (!selectedIds.has(element.id)) continue;
-    const bounds = elementBounds(element);
-    const inset = element.kind === "seat" ? margin - seatRadius : margin;
-    dx = clamp(dx, inset - bounds.left, planWidth - inset - bounds.right);
-    dy = clamp(dy, inset - bounds.top, planHeight - inset - bounds.bottom);
-  }
   if (dx === 0 && dy === 0) return elements;
 
   const shift = (point: Point): Point => ({ x: point.x + dx, y: point.y + dy });
@@ -123,8 +123,8 @@ export const moveSelection = (
 
 export const wallPoint = (point: Point): Point => {
   return {
-    x: clamp(snap(point.x), margin, planWidth - margin),
-    y: clamp(snap(point.y), margin, planHeight - margin),
+    x: snap(point.x),
+    y: snap(point.y),
   };
 };
 

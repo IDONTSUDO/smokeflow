@@ -15,9 +15,12 @@ import {
   ReportsScreenPath,
 } from "../../features/reports/reports_screen";
 import {
+  ApiIntegrationsScreen,
+  settingsCategories,
   SettingsScreen,
   SettingsScreenPath,
 } from "../../features/settings/settings_screen";
+import { FloorPlanEditor } from "../../features/settings/floor_plan_editor";
 import {
   StorageScreen,
   StorageScreenPath,
@@ -27,7 +30,10 @@ const sections = [
   { path: OrdersScreenPath, label: "Заказы", icon: IconType.order, element: <OrdersScreen /> },
   { path: ClientsScreenPath, label: "Клиенты", icon: IconType.clients, element: <ClientsScreen /> },
   { path: StorageScreenPath, label: "Склад", icon: IconType.storage, element: <StorageScreen /> },
-  { path: SettingsScreenPath, label: "Настройки", icon: IconType.settings, element: <SettingsScreen />, bottom: true },
+  { path: SettingsScreenPath, label: "Настройки", icon: IconType.settings, element: <SettingsScreen />, bottom: true, end: false, children: [
+    { path: settingsCategories.floorPlan.path, element: <FloorPlanEditor /> },
+    { path: settingsCategories.integrations.path, element: <ApiIntegrationsScreen /> },
+  ] },
 ];
 
 export const privateRouters: RouteObject[] = [{
@@ -37,5 +43,5 @@ export const privateRouters: RouteObject[] = [{
       <div style={{ minWidth: 0 }}><Outlet /></div>
     </div>
   ),
-  children: sections.map(({ path, element }) => ({ path, element })),
+  children: sections.map(({ path, element, children }) => ({ path, element, children })),
 }];

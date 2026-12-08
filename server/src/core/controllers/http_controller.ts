@@ -27,6 +27,12 @@ export type HttpMethodType =
   | "HEAD";
 
 export type ResponseBase = Promise<Result<any, any>>;
+export class HttpStrategyError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
 export const config = {
   datasources: {
     db: {
@@ -50,14 +56,14 @@ export class CallbackCore {
 }
 
 export abstract class CallbackStrategyWithEmpty extends CallbackCore {
-  abstract call(): ResponseBase;
+  abstract call(userId?: number): ResponseBase;
 }
 export abstract class CallbackStrategyWithValidationModel<
   V,
 > extends CallbackCore {
   abstract validationModel: ClassConstructor<V>;
 
-  abstract call(model: V): ResponseBase;
+  abstract call(model: V, userId?: number): ResponseBase;
 }
 
 export abstract class CallbackStrategyCreateDbModel<V> extends CallbackCore {
@@ -272,9 +278,9 @@ export class CoreHttpController<V> implements ICoreHttpController {
         res.json(ok);
         return;
       },
-      (err) => {
-        res.status(400).json({ error: String(err) });
-        return;
+      (err: unknown) => {
+        const httpError = err instanceof HttpStrategyError;
+        res.status(httpError ? err.status : 400).json({ error: httpError ? err.message : String(err) });
       },
     );
   }

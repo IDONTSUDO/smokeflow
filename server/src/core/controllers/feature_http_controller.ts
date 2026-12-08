@@ -16,10 +16,7 @@ import {
   ISubSetFeatureRouter,
   valid,
 } from "./http_controller";
-import {
-  validationMiddleware,
-  validationMiddlewareNotResponse,
-} from "../middlewares/validation_user_auth";
+import { authorizeRequest } from "../middlewares/validation_user_auth";
 
 export class FeatureHttpController extends CoreHttpController<any> {
   subRoutes: ISubSetFeatureRouter<any>[] = [];
@@ -42,34 +39,17 @@ export class FeatureHttpController extends CoreHttpController<any> {
             router[el.method === undefined ? "post" : el.method.toLowerCase()](
               finalUrl,
               async (req, res) => {
-                let needNext = false;
-                if (el.accessLevel === AccessLevel.public) {
-                  needNext = true;
-                }
-                if (el.accessLevel === AccessLevel.user) {
-                  needNext = validationMiddleware(
-                    req,
-                    res,
-                    process.env.USER_JWT_SECRET as string,
-                  );
-                }
-                if (el.accessLevel === AccessLevel.admin) {
-                  needNext = validationMiddleware(
-                    req,
-                    res,
-                    process.env.ADMIN_JWT_SECRET as string,
-                  );
-                }
-                if (el.accessLevel === AccessLevel.adminUser) {
-                  needNext = validationMiddlewareNotResponse(
-                    req,
-                    res,
-                    process.env.USER_JWT_SECRET as string,
-                  );
-                }
-                if (needNext) {
-                  if (req.user != undefined) {
-                    el.fn.currentSession = req.user.userId;
+                const isPublic = el.accessLevel === AccessLevel.public;
+                const userId = isPublic ? null : authorizeRequest(
+                  req,
+                  res,
+                  el.accessLevel === AccessLevel.admin
+                    ? process.env.ADMIN_JWT_SECRET
+                    : process.env.USER_JWT_SECRET,
+                );
+                if (isPublic || userId !== null) {
+                  if (userId !== null) {
+                    el.fn.currentSession = String(userId);
                   }
                   if (el.fn instanceof CallBackStrategyDeleteModelByQueryId) {
                     if (el.fn.validationPageExpression.test(req.query.id)) {
@@ -130,12 +110,16 @@ export class FeatureHttpController extends CoreHttpController<any> {
                     }
                   }
                   if (el.fn instanceof CallbackStrategyWithValidationModel) {
-                    (await valid(el.fn.validationModel, req.body)).fold(
-                      // @ts-expect-error
-                      (s) => this.responseHelper(res, el.fn.call(s)),
-                      (e) => res.status(400).json(e),
+                    const strategy = el.fn;
+                    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+                      res.status(400).json({ error: "Ожидается объект JSON." });
+                      return;
+                    }
+                    const model = await valid(strategy.validationModel, req.body);
+                    await model.fold(
+                      (value) => this.responseHelper(res, strategy.call(value, userId ?? undefined)),
+                      async (error) => { res.status(400).json(error); },
                     );
-
                     return;
                   }
                   if (el.fn instanceof CallbackStrategyWithIdQuery) {
@@ -175,7 +159,7 @@ export class FeatureHttpController extends CoreHttpController<any> {
                     throw Error("needs to be implimed");
                   }
                   if (el.fn instanceof CallbackStrategyWithEmpty) {
-                    await this.responseHelper(res, el.fn.call());
+                    await this.responseHelper(res, el.fn.call(userId ?? undefined));
                     return;
                   }
 

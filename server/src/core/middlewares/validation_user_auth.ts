@@ -1,56 +1,39 @@
-import { RequestHandler } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import jwt from "jsonwebtoken";
+import { Result } from "../helpers/result";
 
-export const validationMiddleware = (
-  req: any,
-  res: any,
-  jwtSecret: string
-): boolean => {
-  if (req.headers["authorization"] === undefined) {
-    res.status(400).json("need authorization");
-    return false;
-  }
+type AuthLocals = { userId: number };
 
-  if (typeof req.headers["authorization"] === "string") {
-    // @ts-ignore
-    return jwt.verify(
-      req.headers["authorization"].replaceAll("Bearer ", ""),
-      jwtSecret,
-      (err: any, user: any) => {
-        if (err) {
-          res.status(400).json("need authorization");
-          return;
-        }
-        req.user = user;
-        return true;
-      }
-    );
-  } else {
-    res.status(400).json("need authorization");
-    return false;
-  }
-  return false;
+const readBearerUserId = (authorization: string | undefined, secret: string | undefined) => {
+  const token = authorization?.trim().match(/^Bearer[ \t]+(\S+)$/i)?.[1];
+  if (!token || !secret) return null;
+
+  const payload = Result.safe(() => jwt.verify(token, secret, { algorithms: ["HS256"] })).getOrNull();
+  const claim: unknown = payload && typeof payload === "object" ? payload.userId : null;
+  const id = typeof claim === "string" && /^[0-9]+$/.test(claim) ? Number(claim) : claim;
+
+  return typeof id === "number" && Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : null;
 };
 
-export const validationMiddlewareNotResponse = (
-  req: any,
-  res: any,
-  jwtSecret: string
-): boolean => {
-  if (req.headers["authorization"] === undefined) {
-    return false;
-  }
+const unauthorized = (res: Response) => {
+  res.setHeader("WWW-Authenticate", "Bearer");
+  res.status(401).json({ error: "Требуется авторизация." });
+};
 
-  if (typeof req.headers["authorization"] === "string") {
-    // @ts-ignore
-    return jwt.verify(
-      req.headers["authorization"].replaceAll("Bearer ", ""),
-      jwtSecret,
-      (err: any, user: any) => {
-        return true;
-      }
-    );
-  } else {
-    return false;
+export const authorizeRequest = (req: Pick<Request, "get">, res: Response, secret: string | undefined): number | null => {
+  const userId = readBearerUserId(req.get("authorization"), secret);
+  if (userId === null) {
+    unauthorized(res);
+    return null;
   }
+  return userId;
+};
+
+export const requireUserAuth: RequestHandler<
+  Record<string, string>, unknown, unknown, unknown, AuthLocals
+> = (req, res, next) => {
+  const userId = authorizeRequest(req, res, process.env.USER_JWT_SECRET);
+  if (userId === null) return;
+  res.locals.userId = userId;
+  next();
 };

@@ -7,6 +7,7 @@ export type SidebarItem = {
   label: string;
   icon: IconType;
   bottom?: boolean;
+  end?: boolean;
 };
 
 export const Sidebar = ({ items }: { items: readonly SidebarItem[] }) => (
@@ -23,11 +24,11 @@ export const Sidebar = ({ items }: { items: readonly SidebarItem[] }) => (
       style={{ alignSelf: "center", flexShrink: 0, borderRadius: 12, outline: "1px solid #48415e" }}
     />
     <nav aria-label="Основное меню" style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
-      {items.map(({ path, label, icon, bottom }) => (
+      {items.map(({ path, label, icon, bottom, end = true }) => (
         <NavLink
           key={path}
           to={path}
-          end
+          end={end}
           style={({ isActive }) => ({
             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
             gap: 5, padding: "8px 1px", minHeight: 54, boxSizing: "border-box",

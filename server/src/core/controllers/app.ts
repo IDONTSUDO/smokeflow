@@ -1,3 +1,4 @@
+import { settingsPath } from "../../features/settings/settings";
 import express from "express";
 import cors from "cors";
 import fileUpload from "express-fileupload";
@@ -134,6 +135,7 @@ export class App extends TypedEvent<ServerStatus> {
 
   private initializeMiddlewares() {
     this.app?.use(cors());
+    this.app?.use(settingsPath, express.json({ limit: "5mb" }));
     this.app?.use(express.json());
     this.app?.use(express.urlencoded({ extended: true }));
     this.app?.use(express.static(App.staticFilesStoreDir()));

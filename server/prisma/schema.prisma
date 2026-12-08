@@ -12,6 +12,8 @@ model User {
   login      String   @unique
   password   String
   createDate DateTime @default(now())
+  settings Settings?
+  legacySettings UserSettings?
 }
 
 model Admin {
@@ -28,7 +30,7 @@ model Client {
 }
 
 model Storage {
-  id                 Int    @id @default(autoincrement())
+  id                 Int                 @id @default(autoincrement())
   currentBalance     Int
   actualBalance      Int
   name               String
@@ -51,20 +53,11 @@ model StorageAttachment {
 }
 
 model Production {
-  id     Int    @id @default(autoincrement())
-  name   String
-  input  Json?
-  // {
-  // "id": 1,
-  // "balance": 200,
-  // "name": "пленка-тип-1-20-микрон"
-  // }
+  id    Int    @id @default(autoincrement())
+  name  String
+  input Json?
+
   output Json?
-  // {
-  // "id": 1,
-  // "balance": 200,
-  // "name": "пленка-тип-1-20-микрон"
-  // }
 }
 
 model Workers {
@@ -97,4 +90,19 @@ model TechCard {
   salePrice          Float
   // операции: [{ capacityId, capacityName, hoursPerUnit }]
   operations         Json
+}
+
+model Settings {
+  id       Int   @id @default(autoincrement())
+  userId   Int?  @unique
+  user     User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revision Int   @default(1)
+  building Json
+}
+
+model UserSettings {
+  userId   Int  @id
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revision Int  @default(1)
+  building Json
 }

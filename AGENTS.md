@@ -19,3 +19,49 @@
 - **Стили:** используй только inline-стили напрямую в JSX (`style={{ ... }}`). Не создавай отдельные `.css`/`.scss` файлы и не используй сторонние UI-библиотеки стилей.
 - **Лаконичность:** пиши компактный код. Не создавай промежуточные переменные, если значение используется один раз и его можно сразу передать в аргумент или вернуть через `return` (если это не вредит читаемости).
 - **Обработка ошибок:** не используй `try/catch` в бизнес-логике и не выбрасывай исключения (`throw`). Любой код, который может завершиться ошибкой, должен возвращать монаду `Result` (например, из библиотеки `neverthrow` или локальной реализации `Ok` / `Err`).
+
+# Правила работы с Backend-проектом
+
+## Архитектура (паттерн Strategy + Feature Controller)
+
+Весь функционал разделяется на изолированные фичи (Features), построенные поверх `FeatureHttpController`. Запрещено писать логику напрямую в Express-роутах — используй только декларативные стратегии.
+
+### Структура каждой фичи
+
+1. **Константа модели БД:** `export const featureDbModel = "<prisma_model_name>";` (имя модели в Prisma в нижнем регистре).
+2. **DTO-модели (валидация):** классы с декораторами из `class-validator`.
+   - Базовая модель создания (`<Feature>Model`).
+   - Модель обновления (`<Feature>EditModel extends <Feature>Model`) с обязательным полем `id: number` (`@IsNumber()`).
+3. **Классы-стратегии:** наследники базовых стратегий из `http_controller`, в которых указывается `dbCollectionName = featureDbModel` и `validationModel` (если требуется валидация тела запроса).
+4. **Контроллер фичи:** класс-наследник `FeatureHttpController`, регистрирующий эндпоинты в массиве `this.subRoutes` через `new SubRouter(url, strategy, AccessLevel, method)`.
+
+### Доступные стратегии (`http_controller`)
+
+Выбирай строго подходящую стратегию под задачу:
+
+- `CallBackStrategyPagination<Prisma.<Model>AggregateArgs>` — получение списка с пагинацией (ожидает query-параметр `?page=1`).
+- `CallbackStrategyCreateDbModel<Model>` — создание записи (валидирует `req.body` через `validationModel`).
+- `CallbackStrategyUpdateModel<EditModel>` — обновление записи (валидирует `req.body` через `validationModel`).
+- `CallBackStrategyDeleteModelByQueryId` — удаление записи (ожидает query-параметр `?id=1`).
+- `CallbackFind` — поиск по полю (ожидает в `req.body` ключи `prop` и `value`).
+- `CallbackStrategyWithValidationModel<Model>` — кастомная логика с валидацией `req.body`.
+- `CallbackStrategyWithIdQuery` — кастомная логика, принимающая `?id=...` в query.
+- `CallbackStrategyWithEmpty` — кастомная логика без входных параметров (например, healthcheck или получение статистики).
+- `CallbackStrategyWithFileUpload` — загрузка файлов (`form-data`, ключ `file`) с привязкой к `?id=...`.
+
+### Уровни доступа (`AccessLevel`)
+
+Указывай явный уровень доступа для каждого `SubRouter`:
+
+- `AccessLevel.public` — открытый роут без проверки JWT.
+- `AccessLevel.user` — проверка токена через `USER_JWT_SECRET` (внутри стратегии доступен `this.currentSession`).
+- `AccessLevel.admin` — проверка токена через `ADMIN_JWT_SECRET`.
+
+## Стек и стиль кода
+
+- **TypeScript:** используй строгую типизацию. Не используй `any` в прикладном коде фич (используй `unknown` или генерики Prisma).
+- **Экспорты:** используй только именованный экспорт (`export const`, `export class`), запрещён `export default`.
+- **Валидация:** любая входящая структура в `req.body` должна описываться классом с декораторами `class-validator` (`@IsString()`, `@IsNumber()`, `@IsOptional()` и т.д.) и передаваться в `validationModel: ClassConstructor<T>`.
+- **Конвенция роутов:** URL в `SubRouter` записывай в kebab-case или слэш-нотации в нижнем регистре (например, `/get/all/settings`, `/create/new/settings`).
+- **Обработка ошибок и функциональный стиль:** не используй `try/catch` и `throw` в прикладной логике. Используй монады (метод `.fold(onSuccess, onError)`), встроенные в ядро контроллера.
+- **Лаконичность:** избегай лишних промежуточных переменных и дублирования кода. Если стандартная CRUD-операция полностью покрывается базовой стратегией — не переопределяй её методы, просто укажи `dbCollectionName` и `validationModel`.

@@ -1,27 +1,28 @@
-import { gridSize, planHeight, planWidth, seatRadius, tableHeight, tableWidth } from "./settings_model";
+import { gridSize, seatRadius, tableHeight, tableWidth } from "./settings_model";
 import type { Frame, PlanElement, Point } from "./settings_model";
 
 export const drawFloorPlan = (
   context: CanvasRenderingContext2D,
+  bounds: Frame,
   elements: PlanElement[],
   selectedIds: ReadonlySet<string>,
   frame: Frame | null,
   selectionFrame: Frame | null,
   tableOutline: Point[],
 ) => {
-  context.clearRect(0, 0, planWidth, planHeight);
+  const { left, top, right, bottom } = bounds;
   context.fillStyle = "#fbfcfe";
-  context.fillRect(0, 0, planWidth, planHeight);
+  context.fillRect(left, top, right - left, bottom - top);
   context.strokeStyle = "#e3eaf2";
   context.lineWidth = 1;
   context.beginPath();
-  for (let x = gridSize; x < planWidth; x += gridSize) {
-    context.moveTo(x + 0.5, 0);
-    context.lineTo(x + 0.5, planHeight);
+  for (let x = Math.ceil(left / gridSize) * gridSize; x <= right; x += gridSize) {
+    context.moveTo(x, top);
+    context.lineTo(x, bottom);
   }
-  for (let y = gridSize; y < planHeight; y += gridSize) {
-    context.moveTo(0, y + 0.5);
-    context.lineTo(planWidth, y + 0.5);
+  for (let y = Math.ceil(top / gridSize) * gridSize; y <= bottom; y += gridSize) {
+    context.moveTo(left, y);
+    context.lineTo(right, y);
   }
   context.stroke();
 
