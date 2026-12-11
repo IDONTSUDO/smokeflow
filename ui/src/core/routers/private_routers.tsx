@@ -1,5 +1,9 @@
-import { Outlet } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
+import { observer } from "mobx-react-lite";
+import { AuthorizationScreenPath } from "../../features/authorization/authorization_screen";
+import { useStore } from "../helper/use_store";
+import { SessionStore } from "../store/session_store";
 import { IconType } from "../ui/icon/icon";
 import { Sidebar } from "../ui/navigation/sidebar";
 import {
@@ -36,12 +40,19 @@ const sections = [
   ] },
 ];
 
-export const privateRouters: RouteObject[] = [{
-  element: (
+const PrivateLayout = observer(() => {
+  const session = useStore(SessionStore);
+  if (!session.authenticated) return <Navigate to={AuthorizationScreenPath} replace />;
+
+  return (
     <div style={{ display: "grid", gridTemplateColumns: "clamp(64px, 10vw, 96px) minmax(0, 1fr)", minHeight: "100dvh" }}>
-      <Sidebar items={sections} />
+      <Sidebar items={sections} onLogout={session.logout} logoutError={session.error} />
       <div style={{ minWidth: 0 }}><Outlet /></div>
     </div>
-  ),
+  );
+});
+
+export const privateRouters: RouteObject[] = [{
+  element: <PrivateLayout />,
   children: sections.map(({ path, element, children }) => ({ path, element, children })),
 }];

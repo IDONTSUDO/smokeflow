@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import type { IconType } from "../icon/icon";
+import { IconType } from "../icon/icon";
 import { NavIcon } from "../icon/nav_icon";
 
 export type SidebarItem = {
@@ -10,7 +10,11 @@ export type SidebarItem = {
   end?: boolean;
 };
 
-export const Sidebar = ({ items }: { items: readonly SidebarItem[] }) => (
+export const Sidebar = ({ items, onLogout, logoutError }: {
+  items: readonly SidebarItem[];
+  onLogout: () => void;
+  logoutError: string;
+}) => (
   <aside style={{
     position: "sticky", top: 0, alignSelf: "start", height: "100dvh", boxSizing: "border-box",
     display: "flex", flexDirection: "column", gap: 20, padding: "14px 6px", overflowY: "auto",
@@ -43,5 +47,17 @@ export const Sidebar = ({ items }: { items: readonly SidebarItem[] }) => (
         </NavLink>
       ))}
     </nav>
+    <div style={{ display: "grid", gap: 6 }}>
+      <button type="button" onClick={onLogout} style={{
+        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+        gap: 5, minHeight: 50, padding: "8px 2px", borderRadius: 9, border: "1px solid #554465",
+        color: "#e9e2ff", background: "#211b30", fontSize: "clamp(10px, 1.4vw, 12px)",
+        fontFamily: "inherit", fontWeight: 600, cursor: "pointer",
+      }}>
+        <NavIcon type={IconType.exit} size={22} />
+        Выйти
+      </button>
+      {logoutError && <p role="alert" style={{ margin: 0, color: "#ffd6dd", fontSize: 11 }}>{logoutError}</p>}
+    </div>
   </aside>
 );

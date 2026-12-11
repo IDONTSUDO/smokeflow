@@ -1,10 +1,9 @@
 import { z } from "zod";
 import { Result } from "../../core/helper/result";
 import { HttpMethod, HttpRepository } from "../../core/repository/http_repository";
-import { buildingPlanSchema, planSchema } from "./settings_model";
+import { buildingPlanSchema } from "./settings_model";
 import type { BuildingPlan } from "./settings_model";
 
-const storageKey = "smokeflow.floor-plan.v1";
 const path = "/settings/floor-plan";
 const readError = "Не удалось загрузить настройки из базы данных.";
 const saveError = "Не удалось сохранить настройки в базе данных.";
@@ -27,21 +26,6 @@ export const settingsRepository = {
       },
       () => Result.error<string, SavedSettings>(readError),
     );
-  },
-
-  readBrowserPlan(): Result<string, BuildingPlan | null> {
-    return Result.safe("Не удалось прочитать локальный план.", () => {
-      const raw = localStorage.getItem(storageKey);
-      if (raw === null) return Result.ok<string, BuildingPlan | null>(null);
-      const data: unknown = JSON.parse(raw);
-      const legacy = planSchema.safeParse(data);
-      if (legacy.success) return Result.ok<string, BuildingPlan | null>({ floorCount: 1, floors: { 1: legacy.data } });
-
-      const plan = buildingPlanSchema.safeParse(data);
-      return plan.success
-        ? Result.ok<string, BuildingPlan | null>(plan.data)
-        : Result.error<string, BuildingPlan | null>("Не удалось прочитать локальный план.");
-    });
   },
 
   async save(building: BuildingPlan, revision: number): Promise<Result<SettingsSaveError, number>> {

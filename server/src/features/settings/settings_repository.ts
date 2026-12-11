@@ -3,22 +3,23 @@ import type { Prisma } from "@prisma/client";
 import { Result } from "../../core/helpers/result";
 
 const client = new PrismaClient();
+const scope = "global";
 
 export const settingsRepository = {
-  read: (userId: number) => Result.safe(async () => await client.settings.findUnique({
-    where: { userId },
+  read: () => Result.safe(async () => await client.settings.findUnique({
+    where: { scope },
     select: { revision: true, building: true },
   })),
 
-  save: (userId: number, revision: number, building: Prisma.InputJsonObject) => Result.safe(async () => {
+  save: (revision: number, building: Prisma.InputJsonObject) => Result.safe(async () => {
     const nextRevision = revision + 1;
     const { count } = revision === 0
       ? await client.settings.createMany({
-        data: { userId, revision: nextRevision, building },
+        data: { scope, revision: nextRevision, building },
         skipDuplicates: true,
       })
       : await client.settings.updateMany({
-        where: { userId, revision },
+        where: { scope, revision },
         data: { revision: nextRevision, building },
       });
     return { revision: count === 1 ? nextRevision : null };

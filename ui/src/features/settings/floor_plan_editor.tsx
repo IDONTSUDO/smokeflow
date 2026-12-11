@@ -93,12 +93,6 @@ export const FloorPlanEditor = observer(() => {
         </div>
       )}
       <div hidden={!store.ready}>
-        {store.canImportBrowserPlan && (
-          <div style={{ padding: 12, marginBottom: 12, border: "1px solid #dce5f0", borderRadius: 8 }}>
-            <p style={{ margin: "0 0 8px" }}>В этом браузере есть сохранённый план. Его можно перенести в базу данных.</p>
-            <button type="button" onClick={store.importBrowserPlan}>Перенести план</button>
-          </div>
-        )}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: 12, marginBottom: 10 }}>
           <form
             noValidate

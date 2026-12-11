@@ -1,13 +1,8 @@
 import { Result } from "../../helper/result";
 import type { IUser } from "../../model/user";
-import { LocalStorageRepository } from "../../repository/local_storage_repository";
+import { AuthorizationLocalStorageRepository } from "../../repository/authorization_local_storage_repository";
 
-export class PageStorageRepository extends LocalStorageRepository {
-  logout = () => {
-    this._removeItem("jwt");
-    this._removeItem("user");
-    this._removeItem("auth");
-  };
+export class PageStorageRepository extends AuthorizationLocalStorageRepository {
   getUser = () =>
     this._getItem<string>("user").map((user) => Result.ok(JSON.parse(user) as IUser));
 }

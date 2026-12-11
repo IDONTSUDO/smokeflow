@@ -8,12 +8,10 @@ generator client {
 }
 
 model User {
-  id         Int      @id @default(autoincrement())
-  login      String   @unique
-  password   String
-  createDate DateTime @default(now())
-  settings Settings?
-  legacySettings UserSettings?
+  id             Int           @id @default(autoincrement())
+  login          String        @unique
+  password       String
+  createDate     DateTime      @default(now())
 }
 
 model Admin {
@@ -93,16 +91,14 @@ model TechCard {
 }
 
 model Settings {
-  id       Int   @id @default(autoincrement())
-  userId   Int?  @unique
-  user     User? @relation(fields: [userId], references: [id], onDelete: Cascade)
-  revision Int   @default(1)
+  id       Int     @id @default(autoincrement())
+  scope    String? @unique
+  revision Int     @default(1)
   building Json
 }
 
-model UserSettings {
-  userId   Int  @id
-  user     User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  revision Int  @default(1)
-  building Json
+model SettingsArchive {
+  sourceUserId Int  @id
+  revision     Int  @default(1)
+  building     Json
 }

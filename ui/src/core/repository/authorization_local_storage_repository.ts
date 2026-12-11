@@ -9,5 +9,17 @@ export class AuthorizationLocalStorageRepository extends LocalStorageRepository 
     setJwtToken = (token: string) => this._setItem("jwt", token);
     setAuthStatus = (bool: boolean) => this._setItem("auth", String(bool));
     getJwtToken = () => this._getItem<string>("jwt");
-    isAuth = () => this._getItem("auth").map((s: any) => Boolean(s));
+    isAuth = (): Result<string, true> => Result.safe("Не удалось прочитать сессию.", () => {
+        const authenticated = this._getItem<string>("auth").getOrNull() === "true"
+            && Boolean(this.getJwtToken().getOrNull()?.trim());
+        return authenticated
+            ? Result.ok<string, true>(true)
+            : Result.error<string, true>("Требуется авторизация.");
+    });
+
+    logout = (): Result<string, void> => Result.safe("Не удалось завершить сеанс в браузере.", () => {
+        this._removeItem("jwt");
+        this._removeItem("auth");
+        this._removeItem("user");
+    });
 }

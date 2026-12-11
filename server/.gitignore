@@ -8,3 +8,4 @@ build
 !/prisma/migrations/20261208000000_user_settings/
 !/prisma/migrations/20261208161000_init/
 !/prisma/migrations/20261208161100_settings_accounts/
+!/prisma/migrations/20261208161200_shared_settings/

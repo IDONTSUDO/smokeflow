@@ -48,7 +48,6 @@ export const SettingsStore = class SettingsStore {
   saveError: SettingsSaveError | null = null;
   private revision = 0;
   private pending: BuildingPlan | null = null;
-  private browserPlan: BuildingPlan | null = null;
   private past: PlanElement[][] = [];
   private future: PlanElement[][] = [];
   private removedVertices: Point[] = [];
@@ -56,10 +55,9 @@ export const SettingsStore = class SettingsStore {
   private nextId = 1;
 
   constructor(private readonly repository = settingsRepository) {
-    makeAutoObservable<this, "gesture" | "nextId" | "repository" | "past" | "future" | "removedVertices" | "building" | "floorHistories" | "pending" | "browserPlan" | "revision">(this, {
+    makeAutoObservable<this, "gesture" | "nextId" | "repository" | "past" | "future" | "removedVertices" | "building" | "floorHistories" | "pending" | "revision">(this, {
       building: observable.ref,
       pending: false,
-      browserPlan: observable.ref,
       revision: false,
       viewCenter: observable.ref,
       floorHistories: false,
@@ -90,28 +88,12 @@ export const SettingsStore = class SettingsStore {
           if (building) {
             this.building = building;
             this.floorCountInput = String(building.floorCount);
-          } else {
-            this.repository.readBrowserPlan().fold(
-              (plan) => { this.browserPlan = plan; },
-              (error) => { this.message = error; },
-            );
           }
           this.ready = true;
         },
         (error) => { this.message = error; },
       );
     });
-  }
-
-  get canImportBrowserPlan() {
-    return this.browserPlan !== null;
-  }
-
-  importBrowserPlan() {
-    if (!this.browserPlan) return;
-    const plan = this.browserPlan;
-    this.floorCountInput = String(plan.floorCount);
-    this.persist(plan);
   }
 
   get elements() {
@@ -299,7 +281,6 @@ export const SettingsStore = class SettingsStore {
 
   private persist(building: BuildingPlan) {
     this.building = building;
-    this.browserPlan = null;
     this.pending = building;
     if (!this.saveError) void this.flush();
   }

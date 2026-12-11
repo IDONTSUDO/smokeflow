@@ -33,6 +33,11 @@ const paths: Partial<Record<IconType, React.ReactNode>> = {
       <path d="M7 20v-8h10v8M7 16h10" />
     </>
   ),
+  [IconType.exit]: (
+    <>
+      <path d="M11 4H5v16h6M10 12h10M16 8l4 4-4 4" />
+    </>
+  ),
   [IconType.settings]: (
     <>
       <path d="M4 6h16M4 12h16M4 18h16" />
