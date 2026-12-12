@@ -6,7 +6,8 @@ export const ModalV2: React.FC<{
   children: React.ReactNode;
   style?: React.CSSProperties;
   closeOnBackdrop?: boolean;
-}> = ({ isOpen, onClose, children, style, closeOnBackdrop = true }) => {
+  ariaLabelledBy?: string;
+}> = ({ isOpen, onClose, children, style, closeOnBackdrop = true, ariaLabelledBy }) => {
   if (!isOpen) return null;
 
   return (
@@ -27,6 +28,15 @@ export const ModalV2: React.FC<{
       onClick={closeOnBackdrop ? onClose : undefined}
     >
       <div
+        role={ariaLabelledBy ? "dialog" : undefined}
+        aria-modal={ariaLabelledBy ? true : undefined}
+        aria-labelledby={ariaLabelledBy}
+        onKeyDown={(event) => {
+          if (ariaLabelledBy && event.key === "Escape") {
+            event.stopPropagation();
+            onClose();
+          }
+        }}
         onClick={(event) => event.stopPropagation()}
         style={Object.assign(
           {

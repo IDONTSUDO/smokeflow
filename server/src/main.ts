@@ -1,12 +1,11 @@
+import "dotenv/config";
 import "reflect-metadata";
 import { App } from "./core/controllers/app";
 import { extensions } from "./core/extensions/extensions";
 import { httpRoutes } from "./core/controllers/routes";
 import { PrivateSocketSubscriber } from "./core/controllers/private_socket_subscriber";
-import * as dotenv from "dotenv";
-import { PrismaClient } from "@prisma/client";
+import { authorizationRepository } from "./features/authorization/authorization_repository";
 
-dotenv.config();
 extensions();
 
 const socketSubscribers: PrivateSocketSubscriber<any>[] = [
@@ -16,14 +15,16 @@ const socketSubscribers: PrivateSocketSubscriber<any>[] = [
 ];
 
 (async () => {
-  // await new PrismaClient().admin.create({
-  //   data: {
-  //     login: "1",
-  //     password: "1",
-  //   },
-  // });
-  new App(
-    await Promise.all(httpRoutes.map(async (el) => await el.call())),
-    socketSubscribers
-  ).listen();
+  await (await authorizationRepository.ensureRoot()).fold(
+    async () => {
+      new App(
+        await Promise.all(httpRoutes.map((route) => route.call())),
+        socketSubscribers,
+      ).listen();
+    },
+    async (error) => {
+      console.error("Не удалось подготовить учётную запись root.", error);
+      process.exitCode = 1;
+    },
+  );
 })();

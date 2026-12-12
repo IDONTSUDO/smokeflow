@@ -102,3 +102,15 @@ model SettingsArchive {
   revision     Int  @default(1)
   building     Json
 }
+
+model MessengerIntegration {
+  provider String @id
+  token    String @default("")
+  chatId   String @default("")
+}
+
+model MeasurementUnit {
+  id   Int    @id @default(autoincrement())
+  name String
+  key  String @unique
+}

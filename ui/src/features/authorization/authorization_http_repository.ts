@@ -5,6 +5,6 @@ import type { AuthorizationModel } from "./authorization_model";
 
 export class AuthorizationHttpRepository extends HttpRepository {
     authorization = (model: AuthorizationModel) => this._jsonRequest<{ token: string }>(HttpMethod.POST, this.featurePath, model);
-    featurePath: string = '/admin/login';
+    featurePath: string = '/login';
 }
 

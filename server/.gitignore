@@ -9,3 +9,5 @@ build
 !/prisma/migrations/20261208161000_init/
 !/prisma/migrations/20261208161100_settings_accounts/
 !/prisma/migrations/20261208161200_shared_settings/
+!/prisma/migrations/20261211000000_messenger_integrations/
+!/prisma/migrations/20261212000000_measurement_units/

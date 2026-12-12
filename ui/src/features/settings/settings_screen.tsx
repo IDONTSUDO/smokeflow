@@ -47,9 +47,3 @@ export const SettingsScreen = () => {
     </main>
   );
 };
-
-export const ApiIntegrationsScreen = () => (
-  <section aria-label={settingsCategories.integrations.label} style={{ padding: 16, border: "1px solid #dce5f0", borderRadius: 12 }}>
-    <p style={{ margin: 0, color: "#475b77" }}>Подключённых внешних API пока нет.</p>
-  </section>
-);
