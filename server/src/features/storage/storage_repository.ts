@@ -6,34 +6,37 @@ import type { StorageModel, StorageSearchModel } from "./storage_model";
 
 const client = new PrismaClient();
 
-const ensureUnit = (db: Prisma.TransactionClient, name: string) =>
-  db.measurementUnit.upsert({
-    where: { key: name.toLowerCase() },
-    create: { name, key: name.toLowerCase() },
-    update: { key: name.toLowerCase() },
-    select: { name: true },
-  });
+export type Catalog = "measurementUnit" | "productType";
+
+const ensureEntry = (db: Prisma.TransactionClient, catalog: Catalog, name: string) => {
+  const key = name.toLowerCase();
+  const args = { where: { key }, create: { name, key }, update: { key }, select: { name: true } };
+  return catalog === "productType" ? db.productType.upsert(args) : db.measurementUnit.upsert(args);
+};
 
 export const storageRepository = {
-  searchUnits: (name: string) => Result.safe(async () => {
+  searchCatalog: (catalog: Catalog, name: string) => Result.safe(async () => {
     const key = name.toLowerCase();
-    const [exact, matches] = await client.$transaction([
-      client.measurementUnit.findUnique({ where: { key }, select: { name: true } }),
-      client.measurementUnit.findMany({
-        where: { key: { contains: key.replace(/[\\%_]/g, "\\$&"), not: key } },
-        select: { name: true }, orderBy: { key: "asc" }, take: 20,
-      }),
+    const exact = { where: { key }, select: { name: true } };
+    const matches = {
+      where: { key: { contains: key.replace(/[\\%_]/g, "\\$&"), not: key } },
+      select: { name: true }, orderBy: { key: "asc" as const }, take: 20,
+    };
+    const [first, others] = await client.$transaction([
+      catalog === "productType" ? client.productType.findUnique(exact) : client.measurementUnit.findUnique(exact),
+      catalog === "productType" ? client.productType.findMany(matches) : client.measurementUnit.findMany(matches),
     ]);
-    return { units: (exact ? [exact, ...matches] : matches).map(unit => unit.name) };
+    return (first ? [first, ...others] : others).map(entry => entry.name);
   }),
 
-  createUnit: (name: string) => Result.safe(async () => await ensureUnit(client, name)),
+  createEntry: (catalog: Catalog, name: string) => Result.safe(async () => await ensureEntry(client, catalog, name)),
 
-  create: ({ name, unitsOfMeasurement, unitCost, initialBalance }: StorageModel) => Result.safe(async () =>
+  create: ({ name, unitsOfMeasurement, productType, unitCost, initialBalance }: StorageModel) => Result.safe(async () =>
     await client.$transaction(async db => {
-      const unit = await ensureUnit(db, unitsOfMeasurement);
+      const unit = await ensureEntry(db, "measurementUnit", unitsOfMeasurement);
+      const type = productType ? await ensureEntry(db, "productType", productType) : null;
       return db.storage.create({
-        data: { name, unitsOfMeasurement: unit.name, unitCost, currentBalance: initialBalance, actualBalance: initialBalance },
+        data: { name, productType: type?.name, unitsOfMeasurement: unit.name, unitCost, currentBalance: initialBalance, actualBalance: initialBalance },
       });
     }),
   ),

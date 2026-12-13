@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsIn, IsInt, IsNotEmpty, IsNumber, IsString, Max, MaxLength, Min } from "class-validator";
+import { IsIn, IsInt, IsOptional, IsNotEmpty, IsNumber, IsString, Max, MaxLength, Min } from "class-validator";
 
 const trim = ({ value }: { value: unknown }) => typeof value === "string" ? value.trim() : value;
 
@@ -15,6 +15,12 @@ export class StorageModel {
   @IsNotEmpty()
   @MaxLength(50)
   unitsOfMeasurement!: string;
+
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  productType?: string | null;
 
   @IsInt()
   @Min(0)
@@ -33,8 +39,8 @@ export class StorageEditModel extends StorageModel {
 }
 
 export class StorageSearchModel {
-  @IsIn(["name", "unitsOfMeasurement"])
-  field!: "name" | "unitsOfMeasurement";
+  @IsIn(["name", "unitsOfMeasurement", "productType"])
+  field!: "name" | "unitsOfMeasurement" | "productType";
 
   @Transform(trim)
   @IsString()
@@ -48,19 +54,19 @@ export class StorageSearchModel {
   page!: number;
 }
 
-export class UnitSearchModel {
+export class CatalogSearchModel {
   @Transform(trim)
   @IsString()
   @MaxLength(50)
   name!: string;
 }
 
-export class UnitModel extends UnitSearchModel {
+export class CatalogModel extends CatalogSearchModel {
   @IsNotEmpty()
   declare name: string;
 }
 
-export class UnitEditModel extends UnitModel {
+export class CatalogEditModel extends CatalogModel {
   @IsNumber()
   id!: number;
 }

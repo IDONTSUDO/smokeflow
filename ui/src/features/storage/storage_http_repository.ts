@@ -5,7 +5,7 @@ import {
  HttpMethod, HttpRepository,
 } from '../../core/repository/http_repository';
 import type {
- StorageInput, StorageSearch,
+ CatalogField, StorageInput, StorageSearch,
 } from './storage_model';
 import {
  storageItemSchema, storagePageSchema,
@@ -32,13 +32,14 @@ const request = async <T>(
   );
 
 export const storageRepository = {
-  searchUnits: (name: string) => request(
-    HttpMethod.POST, '/search/measurement-unit', z.object({ units: z.array(z.string()) }),
-    'Не удалось загрузить единицы измерения.', { name },
-  ),
-  createUnit: (name: string) => request(
-    HttpMethod.POST, '/create/new/measurement-unit', z.object({ name: z.string() }),
-    'Не удалось добавить единицу измерения.', { name },
+  searchCatalog: (field: CatalogField, name: string) => field === 'productType'
+    ? request(HttpMethod.POST, '/search/product-type', z.object({ types: z.array(z.string()) }).transform(data => data.types),
+      'Не удалось загрузить типы товаров.', { name })
+    : request(HttpMethod.POST, '/search/measurement-unit', z.object({ units: z.array(z.string()) }).transform(data => data.units),
+      'Не удалось загрузить единицы измерения.', { name }),
+  createEntry: (field: CatalogField, name: string) => request(
+    HttpMethod.POST, field === 'productType' ? '/create/new/product-type' : '/create/new/measurement-unit',
+    z.object({ name: z.string() }), 'Не удалось добавить запись в справочник.', { name },
   ),
   read: (page: number) => request(
     HttpMethod.GET, `/get/all/storage?page=${page}`, storagePageSchema,

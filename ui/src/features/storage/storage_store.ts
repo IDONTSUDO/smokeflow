@@ -1,7 +1,9 @@
+import { CrudSearchStore } from '../../core/store/crud_search_store';
 import {
   makeAutoObservable, runInAction,
 } from 'mobx';
 
+import { CatalogStore } from './catalog_store';
 import { storageRepository } from './storage_http_repository';
 import type {
   StorageDraft, StoragePage, StorageSearch,
@@ -9,7 +11,7 @@ import type {
 import { storageSearchFields } from './storage_model';
 
 const emptyDraft = (): StorageDraft => ({
-  name: '', unitsOfMeasurement: '', initialBalance: '0', unitCost: '0',
+  name: '', productType: '', unitsOfMeasurement: '', initialBalance: '0', unitCost: '0',
 });
 
 const isValidInteger = (value: string) =>
@@ -19,22 +21,31 @@ export class StorageStore {
   draft = emptyDraft();
   page: StoragePage | null = null;
   requestedPage = 1;
-  searchField: StorageSearch['field'] = 'name';
-  searchQuery = '';
-  searchError = '';
-  activeSearch: StorageSearch | null = null;
+  readonly search = new CrudSearchStore<StorageSearch['field']>(
+    () => {
+      this.page = null;
+      void this.load(1);
+    },
+    () => this.isLoading || this.isSavingEdit,
+    column => storageSearchFields.find(field => field.value === column.value),
+  );
   isLoading = false;
-  isSavingEdit = false;
+  private savingItem = false;
   isModalOpen = false;
   loadError = '';
   editError = '';
   message = '';
 
-  units: string[] = [];
-  unitsOpen = false;
-  unitStatus: 'idle' | 'searching' | 'ready' | 'saving' | 'error' = 'idle';
-  unitError = '';
-  private unitRequest = 0;
+  readonly catalogs = {
+    unitsOfMeasurement: new CatalogStore('unitsOfMeasurement', () => this.draft.unitsOfMeasurement,
+      value => this.setField('unitsOfMeasurement', value)),
+    productType: new CatalogStore('productType', () => this.draft.productType,
+      value => this.setField('productType', value)),
+  };
+
+  get isSavingEdit() {
+    return this.savingItem || Object.values(this.catalogs).some(catalog => catalog.status === 'saving');
+  }
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
@@ -42,10 +53,7 @@ export class StorageStore {
 
   modalShow() {
     if (this.isSavingEdit) return;
-    this.closeUnits();
-    this.units = [];
-    this.unitStatus = 'idle';
-    this.unitError = '';
+    Object.values(this.catalogs).forEach(catalog => catalog.close());
     this.draft = emptyDraft();
     this.editError = '';
     this.message = '';
@@ -58,83 +66,8 @@ export class StorageStore {
 
   setField(key: keyof StorageDraft, value: string) {
     this.draft[key] = value;
-    if (key === 'unitsOfMeasurement') void this.searchUnits();
     this.editError = '';
     this.message = '';
-  }
-
-  get unitName() {
-    return this.draft.unitsOfMeasurement.trim();
-  }
-
-  unitQuery = '';
-  private recentUnits: string[] = [];
-
-  get canAddUnit() {
-    return this.unitStatus === 'ready' && this.unitQuery === this.unitName && this.unitName.length > 0
-      && !this.units.some(unit => unit.toLowerCase() === this.unitName.toLowerCase());
-  }
-
-  closeUnits() {
-    this.unitsOpen = false;
-    this.unitRequest++;
-  }
-
-  selectUnit(name: string) {
-    this.closeUnits();
-    this.draft.unitsOfMeasurement = name;
-    this.editError = '';
-  }
-
-  toggleUnits() {
-    if (this.unitsOpen) this.closeUnits();
-    else void this.searchUnits('');
-  }
-
-  async searchUnits(query = this.unitName) {
-    this.unitsOpen = true;
-    this.unitQuery = query;
-    const request = ++this.unitRequest;
-    this.units = this.recentUnits.filter(unit => unit.toLowerCase().includes(query.toLowerCase()));
-    this.unitError = '';
-    this.unitStatus = 'searching';
-    await new Promise(resolve => setTimeout(resolve, 200));
-    if (request !== this.unitRequest || !this.isModalOpen) return;
-    const result = await storageRepository.searchUnits(query);
-    runInAction(() => {
-      if (request !== this.unitRequest) return;
-      result.fold(
-        ({ units }) => {
-          this.recentUnits = [...new Set([...units, ...this.recentUnits])].slice(0, 40);
-          this.units = units;
-          this.unitStatus = 'ready';
-        },
-        (error) => {
-          this.unitError = error;
-          this.unitStatus = 'error';
-        },
-      );
-    });
-  }
-
-  async addUnit() {
-    if (!this.canAddUnit || this.isSavingEdit) return;
-    this.unitStatus = 'saving';
-    this.isSavingEdit = true;
-    const result = await storageRepository.createUnit(this.unitName);
-    runInAction(() => {
-      this.isSavingEdit = false;
-      result.fold(
-        ({ name }) => {
-          this.selectUnit(name);
-          this.units = [name];
-          this.recentUnits = [name, ...this.recentUnits.filter(unit => unit !== name)].slice(0, 40);
-          this.unitError = '';
-        },
-        (error) => { this.unitError = error; this.unitsOpen = true; },
-      );
-      this.unitStatus = 'ready';
-    });
   }
 
   models() {
@@ -145,38 +78,13 @@ export class StorageStore {
     if (!this.isSavingEdit) void this.load(page);
   }
 
-  setSearchField(value: string) {
-    const field = storageSearchFields.find(({ value: key }) => key === value);
-    if (field) this.searchField = field.value;
-  }
-
-  setSearchQuery(value: string) {
-    this.searchQuery = value;
-    this.searchError = '';
-  }
-
-  search() {
-    if (this.isLoading || this.isSavingEdit) return;
-    const query = this.searchQuery.trim();
-    if (query.length > 200) {
-      this.searchError = 'Введите не более 200 символов.';
-
-      return;
-    }
-
-    this.searchError = '';
-    this.activeSearch = query ? { field: this.searchField, query } : null;
-    this.page = null;
-    void this.load(1);
-  }
-
   async load(page = this.requestedPage) {
     if (this.isLoading) return;
     this.isLoading = true;
     this.loadError = '';
     this.requestedPage = page;
-    const result = this.activeSearch
-      ? await storageRepository.search(page, this.activeSearch)
+    const result = this.search.active
+      ? await storageRepository.search(page, this.search.active)
       : await storageRepository.read(page);
     runInAction(() => {
       this.isLoading = false;
@@ -208,9 +116,9 @@ export class StorageStore {
     }
 
     this.editError = '';
-    this.isSavingEdit = true;
+    this.savingItem = true;
     const result = await storageRepository.create({
-      name, unitsOfMeasurement,
+      name, unitsOfMeasurement, productType: this.draft.productType.trim(),
       initialBalance: Number(initialBalance), unitCost: Number(unitCost),
     });
 
@@ -224,6 +132,6 @@ export class StorageStore {
       },
       async (error) => { runInAction(() => { this.editError = error; }); },
     );
-    runInAction(() => { this.isSavingEdit = false; });
+    runInAction(() => { this.savingItem = false; });
   }
 };

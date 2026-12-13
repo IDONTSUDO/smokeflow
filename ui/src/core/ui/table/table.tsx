@@ -1,13 +1,13 @@
 import { observer } from "mobx-react-lite";
 import { useId, useRef, useState } from "react";
 
-import type { TableColumn } from "../../repository/table_columns_repository";
 import { TableColumnsStore } from "../../store/table_columns_store";
 import { TextV2 } from "../text/text";
 import "./table.css";
 
 type CoreTableProps = {
   tableKey: string;
+  columnStore?: TableColumnsStore;
   defaultHiddenColumns?: string[];
   columns: string[];
   source: object[];
@@ -21,16 +21,27 @@ type CoreTableProps = {
   numericColumns?: string[];
 };
 
-export const CoreTable = (props: CoreTableProps) => {
-  const defaults = props.columns
-    .filter(key => !props.missingKey?.includes(key))
-    .map(key => ({ key, visible: !props.defaultHiddenColumns?.includes(key) }));
-  return <TableView key={JSON.stringify([props.tableKey, defaults])} {...props} defaults={defaults} />;
+export const useTableColumns = (table: string, columns: string[], hidden: string[] = [], keepSchema = false) => {
+  const defaults = columns.map(key => ({ key, visible: !hidden.includes(key) }));
+  const [store, setStore] = useState(() => new TableColumnsStore(table, defaults));
+  if ((keepSchema && store.table === table && store.columns.length) || store.matches(table, defaults)) return store;
+  const next = new TableColumnsStore(table, defaults);
+  setStore(next);
+  return next;
+};
+
+export const CoreTable = (props: CoreTableProps) => props.columnStore
+  ? <TableView {...props} store={props.columnStore} />
+  : <StandaloneTable {...props} />;
+
+const StandaloneTable = (props: CoreTableProps) => {
+  const store = useTableColumns(props.tableKey,
+    props.columns.filter(key => !props.missingKey?.includes(key)), props.defaultHiddenColumns);
+  return <TableView {...props} store={store} />;
 };
 
 const TableView = observer(({
-  tableKey,
-  defaults,
+  store,
   source,
   emptyText,
   onClick,
@@ -40,8 +51,7 @@ const TableView = observer(({
   numericColumns = Object.entries(source[0] ?? {})
     .filter(([, value]) => typeof value === "number")
     .map(([name]) => name),
-}: CoreTableProps & { defaults: TableColumn[] }) => {
-  const [store] = useState(() => new TableColumnsStore(tableKey, defaults));
+}: CoreTableProps & { store: TableColumnsStore }) => {
   const columnDialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const columns = store.visibleColumns;

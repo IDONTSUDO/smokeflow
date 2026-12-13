@@ -11,3 +11,6 @@ build
 !/prisma/migrations/20261208161200_shared_settings/
 !/prisma/migrations/20261211000000_messenger_integrations/
 !/prisma/migrations/20261212000000_measurement_units/
+!/prisma/migrations/20261212010000_client_messengers/
+!/prisma/migrations/20261212020000_remove_client_username/
+!/prisma/migrations/20261212030000_product_types/

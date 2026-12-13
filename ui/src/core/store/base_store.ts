@@ -1,3 +1,5 @@
+import { runInAction } from "mobx";
+import { CrudSearchStore } from "./crud_search_store";
 import type { NavigateFunction } from "react-router-dom";
 import { Result } from "../helper/result";
 import { UiBaseError } from "../model/ui_base_error";
@@ -191,8 +193,11 @@ export abstract class CrudFormStore<
   feature?: string;
   page: IPagination<V> | undefined = undefined;
   abstract repository: R;
-  searchByField?: string;
-  searchValue?: string;
+  readonly search = new CrudSearchStore<string>(
+    () => void this.loadSearch(),
+    () => this.isLoading || this.isSavingEdit,
+    column => column,
+  );
   setMode = (mode: CrudMode) => {
     if (mode === this.currentMode) {
       this.currentMode = undefined;
@@ -270,32 +275,23 @@ export abstract class CrudFormStore<
       this.initCrud();
     });
   }
-  findBy = (text: string): void => {
-    this.searchValue = text;
-  };
-  onClickFindButton = async (): Promise<void> => {
-    if (this.searchValue !== undefined && !this.searchValue.trim()) {
+  private async loadSearch() {
+    const filter = this.search.active;
+    if (!filter) {
       await this.mapOk("page", this.repository.getPage(1));
       return;
     }
-    if (this.searchByField === undefined) {
-      message.error("Выберите поле по которому искать");
-      return;
-    }
-    if (this.searchValue === undefined) {
-      message.error("Введите текст для поиска");
-      return;
-    }
-    (
-      await this.repository.findModel(this.searchByField, this.searchValue)
-    ).fold(
-      (data) => {
-        this.page = { data, totalCount: data.length, totalPages: data.length ? 1 : 0, currentPage: 1 };
-      },
-      (_) => {
-        message.error("Ошибка поиска");
-      }
-    );
-  };
+    this.isLoading = true;
+    const result = await this.repository.findModel(filter.field, filter.query);
+    runInAction(() => {
+      this.isLoading = false;
+      if (filter !== this.search.active) return;
+      result.fold(
+        data => {
+          this.page = { data, totalCount: data.length, totalPages: data.length ? 1 : 0, currentPage: 1 };
+        },
+        () => { message.error("Ошибка поиска"); },
+      );
+    });
+  }
 }
-

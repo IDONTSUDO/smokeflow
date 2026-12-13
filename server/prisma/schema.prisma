@@ -8,10 +8,10 @@ generator client {
 }
 
 model User {
-  id             Int           @id @default(autoincrement())
-  login          String        @unique
-  password       String
-  createDate     DateTime      @default(now())
+  id         Int      @id @default(autoincrement())
+  login      String   @unique
+  password   String
+  createDate DateTime @default(now())
 }
 
 model Admin {
@@ -21,10 +21,19 @@ model Admin {
 }
 
 model Client {
-  id         Int      @id @default(autoincrement())
-  createDate DateTime @default(now())
-  phone      String
-  fullName   String
+  id                            Int      @id @default(autoincrement())
+  createDate                    DateTime @default(now())
+  isTelegrammMessengerIntegrate Boolean  @default(false)
+  isMaxMessengerIntegrate       Boolean  @default(false)
+  isBlockMessages               Boolean  @default(false)
+  /// Пользователь заблокировал бота в Telegram.
+  userIsBlockBotTelegramm       Boolean  @default(false)
+  /// Пользователь заблокировал бота в MAX.
+  userIsBlockBotMax             Boolean  @default(false)
+  phone                         String?
+  telegrammMessengerUserName    String?
+  maxMessengerUserName          String?
+  fullName                      String?
 }
 
 model Storage {
@@ -36,6 +45,8 @@ model Storage {
   unitCost           Float
   // единицы измерения шт/гр/мл/литры
   unitsOfMeasurement String
+  productType        String?
+  typeRecord         ProductType? @relation(fields: [productType], references: [name])
   attachments        StorageAttachment[]
 }
 
@@ -48,14 +59,6 @@ model StorageAttachment {
   storage   Storage @relation(fields: [storageId], references: [id], onDelete: Cascade)
 
   @@id([storageId, kind])
-}
-
-model Production {
-  id    Int    @id @default(autoincrement())
-  name  String
-  input Json?
-
-  output Json?
 }
 
 model Workers {
@@ -78,17 +81,6 @@ model Capacity {
 }
 
 // Техкарты: что и как производится (переменные и коэффициенты ЛП)
-model TechCard {
-  id                 Int    @id @default(autoincrement())
-  name               String
-  unitsOfMeasurement String
-  // себестоимость единицы продукции
-  unitCost           Float
-  // цена продажи единицы продукции
-  salePrice          Float
-  // операции: [{ capacityId, capacityName, hoursPerUnit }]
-  operations         Json
-}
 
 model Settings {
   id       Int     @id @default(autoincrement())
@@ -113,4 +105,11 @@ model MeasurementUnit {
   id   Int    @id @default(autoincrement())
   name String
   key  String @unique
+}
+
+model ProductType {
+  id    Int       @id @default(autoincrement())
+  name  String    @unique
+  key   String    @unique
+  items Storage[]
 }

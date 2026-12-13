@@ -6,7 +6,7 @@ export class TableColumnsStore {
   columns: TableColumn[];
   columnError = '';
 
-  constructor(private readonly table: string, private readonly defaults: TableColumn[]) {
+  constructor(readonly table: string, private readonly defaults: TableColumn[]) {
     this.columns = this.defaultColumns();
     tableColumnsRepository.read(table).fold(
       saved => {
@@ -18,6 +18,12 @@ export class TableColumnsStore {
       error => { this.columnError = error; },
     );
     makeAutoObservable(this, {}, { autoBind: true });
+  }
+
+  matches(table: string, defaults: TableColumn[]) {
+    return this.table === table && this.defaults.length === defaults.length
+      && defaults.every(({ key, visible }, i) =>
+        this.defaults[i].key === key && this.defaults[i].visible === visible);
   }
 
   private defaultColumns() {

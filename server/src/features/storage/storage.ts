@@ -9,11 +9,12 @@ import {
 } from "../../core/controllers/http_controller";
 import type { ResponseBase } from "../../core/controllers/http_controller";
 import { Result } from "../../core/helpers/result";
-import { StorageModel, StorageSearchModel, UnitModel, UnitSearchModel } from "./storage_model";
-import { storageRepository } from "./storage_repository";
+import { StorageModel, StorageSearchModel, CatalogModel, CatalogSearchModel } from "./storage_model";
+import { storageRepository, type Catalog } from "./storage_repository";
 
 export const featureDbModel = "storage";
 export const unitDbModel = "measurementUnit";
+export const productTypeDbModel = "productType";
 const pageSize = 20;
 
 class ListStorage extends CallBackStrategyPagination<Prisma.StorageAggregateArgs> {
@@ -55,26 +56,28 @@ class CreateStorageItem extends CallbackStrategyWithValidationModel<StorageModel
   }
 }
 
-class SearchMeasurementUnit extends CallbackStrategyWithValidationModel<UnitSearchModel> {
-  readonly dbCollectionName = unitDbModel;
-  readonly validationModel = UnitSearchModel;
+class SearchCatalog extends CallbackStrategyWithValidationModel<CatalogSearchModel> {
+  readonly validationModel = CatalogSearchModel;
 
-  async call(model: UnitSearchModel) {
-    return (await storageRepository.searchUnits(model.name)).fold(
-      (data) => Result.ok(data),
-      () => Result.error(new HttpStrategyError(503, "Не удалось найти единицы измерения.")),
+  constructor(readonly dbCollectionName: Catalog) { super(); }
+
+  async call(model: CatalogSearchModel) {
+    return (await storageRepository.searchCatalog(this.dbCollectionName, model.name)).fold(
+      names => Result.ok(this.dbCollectionName === unitDbModel ? { units: names } : { types: names }),
+      () => Result.error(new HttpStrategyError(503, "Не удалось загрузить справочник.")),
     );
   }
 }
 
-class CreateMeasurementUnit extends CallbackStrategyWithValidationModel<UnitModel> {
-  readonly dbCollectionName = unitDbModel;
-  readonly validationModel = UnitModel;
+class CreateCatalogEntry extends CallbackStrategyWithValidationModel<CatalogModel> {
+  readonly validationModel = CatalogModel;
 
-  async call(model: UnitModel) {
-    return (await storageRepository.createUnit(model.name)).fold(
-      (data) => Result.ok(data),
-      () => Result.error(new HttpStrategyError(503, "Не удалось добавить единицу измерения.")),
+  constructor(readonly dbCollectionName: Catalog) { super(); }
+
+  async call(model: CatalogModel) {
+    return (await storageRepository.createEntry(this.dbCollectionName, model.name)).fold(
+      data => Result.ok(data),
+      () => Result.error(new HttpStrategyError(503, "Не удалось добавить запись в справочник.")),
     );
   }
 }
@@ -83,8 +86,10 @@ export class StorageFeature extends FeatureHttpController {
   constructor() {
     super();
     this.subRoutes = [
-      new SubRouter("/create/new/measurement-unit", new CreateMeasurementUnit(), AccessLevel.user, "POST"),
-      new SubRouter("/search/measurement-unit", new SearchMeasurementUnit(), AccessLevel.user, "POST"),
+      new SubRouter("/create/new/product-type", new CreateCatalogEntry(productTypeDbModel), AccessLevel.user, "POST"),
+      new SubRouter("/search/product-type", new SearchCatalog(productTypeDbModel), AccessLevel.user, "POST"),
+      new SubRouter("/create/new/measurement-unit", new CreateCatalogEntry(unitDbModel), AccessLevel.user, "POST"),
+      new SubRouter("/search/measurement-unit", new SearchCatalog(unitDbModel), AccessLevel.user, "POST"),
       new SubRouter("/get/all/storage", new ListStorage(), AccessLevel.user, "GET"),
       new SubRouter("/search/storage", new SearchStorage(), AccessLevel.user, "POST"),
       new SubRouter("/create/new/storage", new CreateStorageItem(), AccessLevel.user, "POST"),

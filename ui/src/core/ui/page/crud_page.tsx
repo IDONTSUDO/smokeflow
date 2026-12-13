@@ -1,10 +1,11 @@
+import type { CrudSearchStore } from "../../store/crud_search_store";
 import { CrudMode } from "../../store/base_store";
 import type { CrudFormStore } from "../../store/base_store";
 import type { IPagination } from "../../model/pagination";
 import { TextV2 } from "../text/text";
 import { Loader } from "../loader/loader";
 import { observer } from "mobx-react-lite";
-import { CoreTable } from "../table/table";
+import { CoreTable, useTableColumns } from "../table/table";
 import { ModalV2 } from "../modal/modal";
 import { Pagination } from "../pagination/pagination";
 import type { ClassConstructor } from "class-transformer";
@@ -12,6 +13,7 @@ import React, { useEffect } from "react";
 import { CrudTableActions, CrudTableToolbar } from "./crud_table_toolbar";
 
 type CrudPageCreateStore = {
+  search: Pick<CrudSearchStore, keyof CrudSearchStore>;
   models: () => object[] | undefined;
   page: IPagination<object> | null;
   isLoading: boolean;
@@ -32,7 +34,7 @@ export const CrudPage: React.FC<{
   store: CrudFormStore<any, any> | CrudPageCreateStore;
   defaultHiddenColumns?: string[];
   tableStatus?: React.ReactNode;
-  tableSearch?: Omit<React.ComponentProps<typeof CrudTableToolbar>, "children">;
+  searchInput?: React.ReactNode;
   modalLabelledBy?: string;
   missingKey?: string[];
   pageName?: string;
@@ -60,7 +62,7 @@ export const CrudPage: React.FC<{
     store,
     defaultHiddenColumns,
     tableStatus,
-    tableSearch,
+    searchInput,
     modalLabelledBy,
     missingKey,
     replacedColumns,
@@ -80,13 +82,21 @@ export const CrudPage: React.FC<{
     isNeedHttpError = true,
   }) => {
     const crudStore = "currentMode" in store ? store : undefined;
-    const fieldReplace = searchByField[crudStore?.searchByField ?? ""];
+    const { search } = store;
     const rows = store.models() ?? [];
     const columns = (
       rows.length
         ? Object.keys(rows[0])
         : (replacedColumns?.map(({ name }) => name) ?? [])
     ).filter((name) => !missingKey?.includes(name));
+    const columnStore = useTableColumns(feature, columns, defaultHiddenColumns, !rows.length && !!search.active);
+    const visibleFields = columnStore.visibleColumns.map(({ key }) => ({
+      value: key,
+      label: replacedColumns?.find(column => column.name === key)?.replace ?? key,
+    }));
+    React.useLayoutEffect(() => {
+      if (isNeedTable) search.sync(visibleFields);
+    }, [search, visibleFields, isNeedTable, store.isLoading, store.isSavingEdit]);
     useEffect(() => {
       if (crudStore) crudStore.feature = feature;
     }, [crudStore, feature]);
@@ -112,71 +122,54 @@ export const CrudPage: React.FC<{
           <TextV2 style={{ fontSize: "1.5rem" }} text={pageName ?? ""} />
           <div style={{ height: 10 }} />
 
-          {isNeedTable ? (
-            <>
+          {isNeedTable && (
+            <CrudTableToolbar
+              searchInput={searchInput ?? searchByField[search.field ?? ""]?.()}
+              options={search.options}
+              field={search.field ?? ""}
+              query={search.query}
+              onFieldChange={search.setField}
+              onQueryChange={search.setQuery}
+              onSearch={search.submit}
+            >
               {crudStore ? (
-                <CrudTableToolbar
-                  searchInput={fieldReplace?.()}
-                  options={Object.keys(crudStore.models()?.at(0) ?? {})
-                    .filter((name) => !missingKey?.includes(name))
-                    .map((name) => ({
-                      value: name,
-                      label:
-                        replacedColumns?.find((column) => column.name === name)
-                          ?.replace ?? (replacedColumns ? name : ""),
-                    }))}
-                  field={crudStore.searchByField ?? ""}
-                  onFieldChange={(value) => {
-                    crudStore.searchByField = value;
+                <CrudTableActions
+                  onCreate={() => {
+                    if (
+                      crudStore.currentMode === CrudMode.edit &&
+                      typeof instanceModel === "function"
+                    ) {
+                      crudStore.loadClassInstance(
+                        instanceModel as ClassConstructor<any>,
+                        {},
+                      );
+                    }
+                    crudStore.currentMode = CrudMode.create;
+                    crudStore.editError = "";
+                    crudStore.modalShow();
                   }}
-                  onQueryChange={(text) => crudStore.findBy(text)}
-                  onSearch={() => crudStore.onClickFindButton()}
-                >
-                  <CrudTableActions
-                    onCreate={() => {
-                      if (
-                        crudStore.currentMode === CrudMode.edit &&
-                        typeof instanceModel === "function"
-                      ) {
-                        crudStore.loadClassInstance(
-                          instanceModel as ClassConstructor<any>,
-                          {},
-                        );
-                      }
-                      crudStore.currentMode = CrudMode.create;
-                      crudStore.editError = "";
-                      crudStore.modalShow();
-                    }}
-                    onDelete={
-                      isNeedDelete !== false
-                        ? () => crudStore.setMode(CrudMode.delete)
+                  onDelete={
+                    isNeedDelete !== false
+                      ? () => crudStore.setMode(CrudMode.delete)
+                      : undefined
+                  }
+                  onEdit={
+                    isEditable ? () => crudStore.setMode(CrudMode.edit) : undefined
+                  }
+                  active={
+                    crudStore.currentMode === CrudMode.edit
+                      ? "edit"
+                      : crudStore.currentMode === CrudMode.delete
+                        ? "delete"
                         : undefined
-                    }
-                    onEdit={
-                      isEditable ? () => crudStore.setMode(CrudMode.edit) : undefined
-                    }
-                    active={
-                      crudStore.currentMode === CrudMode.edit
-                        ? "edit"
-                        : crudStore.currentMode === CrudMode.delete
-                          ? "delete"
-                          : undefined
-                    }
-                  />
-                </CrudTableToolbar>
-              ) : tableSearch ? (
-                <CrudTableToolbar {...tableSearch}>
-                  <CrudTableActions onCreate={store.modalShow} />
-                </CrudTableToolbar>
+                  }
+                />
               ) : (
-                <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                  <CrudTableActions onCreate={store.modalShow} />
-                </div>
+                <CrudTableActions onCreate={store.modalShow} />
               )}
-            </>
-          ) : (
-            <> </>
+            </CrudTableToolbar>
           )}
+          {search.error && <p role="alert">{search.error}</p>}
           {isNeedHttpError ? (
             <>
               {" "}
@@ -218,6 +211,7 @@ export const CrudPage: React.FC<{
                     )}
                     <CoreTable
                       tableKey={feature}
+                      columnStore={columnStore}
                       defaultHiddenColumns={defaultHiddenColumns}
                       addingColumns={addingColumns}
                       replacedJSXColumns={replacedJSXColumns}
