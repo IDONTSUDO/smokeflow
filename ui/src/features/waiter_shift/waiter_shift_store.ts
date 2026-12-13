@@ -20,7 +20,7 @@ export class WaiterShiftStore {
   query = "";
   guestQuery = "";
   clientIds: number[] = [];
-  cart = new Map<string, number>();
+  cart = new Map<string, { quantity: number; seatId: string }>();
   now = Date.now();
   splitting: Order | null = null;
   bills: Bill[] = [];
@@ -96,7 +96,12 @@ export class WaiterShiftStore {
   timerLabel(visit: Shift["visits"][number]) {
     if (!visit.remindAt) return "";
     const seconds = Math.ceil((Date.parse(visit.remindAt) - this.now) / 1000);
-    return seconds <= 0 ? "Пора подойти к гостям" : Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    const duration = Math.abs(seconds);
+    const minutes = Math.floor(duration / 60);
+    const clock = minutes >= 60
+      ? Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0")
+      : String(minutes);
+    return (seconds <= 0 ? "+" : "") + clock + ":" + String(duration % 60).padStart(2, "0");
   }
 
   get due() {
@@ -119,7 +124,14 @@ export class WaiterShiftStore {
       const table = this.tables.find(t => t.id === v.tableId);
       if (!table) return [];
       const due = Date.parse(v.remindAt) <= this.now;
-      return [{ center: table.center, due, text: due ? "Пора!" : this.timerLabel(v) }];
+      const bounds = selectionBounds([table], new Set([table.id]));
+      if (!bounds) return [];
+      return [{
+        center: table.center, due, text: this.timerLabel(v),
+        name: v.timerName || v.timerComment || "Подойти к гостям",
+        width: Math.max(64, bounds.right - bounds.left - 10),
+        nameY: table.center.y + (bounds.bottom - table.center.y >= 40 ? 32 : -15),
+      }];
     });
   }
 
@@ -284,7 +296,7 @@ export class WaiterShiftStore {
 
   get lines() {
     return this.menu.filter(item => this.cart.has(key(item))).map(item => ({
-      ...item, quantity: this.cart.get(key(item))!,
+      ...item, ...this.cart.get(key(item))!,
     }));
   }
 
@@ -308,19 +320,26 @@ export class WaiterShiftStore {
     return this.menu.filter(item => item.name.toLowerCase().includes(query) && this.available(item) > 0);
   }
 
+  setLineSeat(item: MenuItem, seatId: string) {
+    const line = this.cart.get(key(item));
+    if (!line || (seatId && !this.seats.some(seat => seat.id === seatId))) return;
+    line.seatId = seatId;
+    this.requestId = "";
+  }
+
   change(item: MenuItem, delta: 1 | -1) {
-    this.setQuantity(item, (this.cart.get(key(item)) ?? 0) + delta);
+    this.setQuantity(item, (this.cart.get(key(item))?.quantity ?? 0) + delta);
   }
 
   setQuantity(item: MenuItem, quantity: number) {
-    const previous = this.cart.get(key(item)) ?? 0;
+    const previous = this.cart.get(key(item))?.quantity ?? 0;
     if (!Number.isInteger(quantity) || quantity < 0) return;
     if (quantity > previous && (quantity - previous > this.available(item) || quantity > 1000000 || (!previous && this.cart.size >= 100))) {
       this.error = "Превышен доступный остаток или лимит заказа.";
       return;
     }
     this.error = "";
-    if (quantity > 0) this.cart.set(key(item), quantity);
+    if (quantity > 0) this.cart.set(key(item), { quantity, seatId: this.cart.get(key(item))?.seatId ?? "" });
     else this.cart.delete(key(item));
     this.requestId = "";
   }
@@ -364,7 +383,7 @@ export class WaiterShiftStore {
       return;
     }
     return this.save({ action: "order", requestId: this.requestId, ...guests,
-      lines: this.lines.map(({ kind, id, quantity }) => ({ kind, id, quantity })) });
+      lines: this.lines.map(({ kind, id, quantity, seatId }) => ({ kind, id, quantity, seatId })) });
   }
 
   close() {

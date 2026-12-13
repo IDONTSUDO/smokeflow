@@ -18,6 +18,10 @@ export class VisitModel {
 }
 
 class LineModel {
+  @IsOptional() @IsString() @Length(0, 256)
+  seatId?: string;
+
+
   @IsIn(["storage", "recipe"])
   kind!: "storage" | "recipe";
 

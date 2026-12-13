@@ -16,6 +16,14 @@ const recipes = (tx: Prisma.TransactionClient, ids?: number[]) => tx.recipe.find
 const lockVisit = async (tx: Prisma.TransactionClient, id: number) =>
   (await tx.$queryRaw<{ id: number }[]>`SELECT id FROM "TableVisit" WHERE id = ${id} AND "closedAt" IS NULL FOR UPDATE`).length > 0;
 
+const seatNumbers = async (tx: Prisma.TransactionClient, floor: number) => {
+  const seats = await tx.$queryRaw<{ id: string }[]>`
+    SELECT item->>'id' AS id FROM "Settings",
+    jsonb_array_elements(building->'floors'->${String(floor)}::text) WITH ORDINALITY AS plan(item, pos)
+    WHERE scope = 'global' AND item->>'kind' = 'seat' ORDER BY pos`;
+  return new Map(seats.map(({ id }, index) => [id, index + 1]));
+};
+
 const activeVisits = (tx: Prisma.TransactionClient) => tx.tableVisit.findMany({
   where: { closedAt: null }, orderBy: { id: "asc" },
   select: { id: true, floor: true, tableId: true, number: true, remindAt: true, timerName: true, timerComment: true, orders: {
@@ -70,11 +78,7 @@ export const shiftRepository = {
     if (lines.some((line, index) => !line || typeof line !== "object" || Array.isArray(line)
       || line.quantity !== bills.reduce((sum, bill) => sum + bill.quantities[index], 0))) return null;
 
-    const seats = await tx.$queryRaw<{ id: string }[]>`
-      SELECT item->>'id' AS id FROM "Settings",
-      jsonb_array_elements(building->'floors'->${String(order.visit.floor)}::text) WITH ORDINALITY AS plan(item, pos)
-      WHERE scope = 'global' AND item->>'kind' = 'seat' ORDER BY pos`;
-    const numbers = new Map(seats.map(({ id }, index) => [id, index + 1]));
+    const numbers = await seatNumbers(tx, order.visit.floor);
     if (bills.some(bill => bill.seatId && !numbers.has(bill.seatId))) return null;
     return tx.shiftOrder.update({
       where: { id, visitId, billRevision }, select: idOnly,
@@ -101,6 +105,20 @@ export const shiftRepository = {
       if (!await lockVisit(tx, visitId)) return null;
       const existing = await tx.shiftOrder.findUnique({ where: { requestId, visitId, waiterId }, select: idOnly });
       if (existing) return existing;
+      const seatIds = [...new Set(lines.map(line => line.seatId ?? ""))];
+      const bills: { seatId: string; seatNumber: number | null; quantities: number[] }[] = [];
+      if (seatIds.some(Boolean)) {
+        const visit = await tx.tableVisit.findUnique({ where: { id: visitId }, select: { floor: true } });
+        if (!visit) return null;
+        const numbers = await seatNumbers(tx, visit.floor);
+        for (const seatId of seatIds) {
+          if (seatId && !numbers.has(seatId)) return null;
+          bills.push({
+            seatId, seatNumber: numbers.get(seatId) ?? null,
+            quantities: lines.map(line => (line.seatId ?? "") === seatId ? line.quantity : 0),
+          });
+        }
+      }
       const menu = await recipes(tx, lines.filter(line => line.kind === "recipe").map(line => line.id));
       const required = new Map<number, Prisma.Decimal>();
       for (const line of lines) {
@@ -122,7 +140,7 @@ export const shiftRepository = {
           unit: kind === "storage" ? item!.unitsOfMeasurement : "порц." };
       });
       const order = await tx.shiftOrder.create({
-        data: { visitId, requestId, waiterId, lines: snapshot, clients: { connect: guests(clientIds) } }, select: idOnly,
+        data: { visitId, requestId, waiterId, lines: snapshot, bills, clients: { connect: guests(clientIds) } }, select: idOnly,
       });
       for (const [id, decrement] of required) {
         await tx.storage.update({ where: { id }, data: { actualBalance: { decrement } }, select: idOnly });

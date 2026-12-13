@@ -34,4 +34,4 @@ export type Command =
   | { action: "occupy"; floor: number; tableId: string }
   | { action: "close"; visitId: number }
   | { action: "guests"; visitId: number; id: number; clientIds: number[] }
-  | { action: "order"; visitId: number; requestId: string; lines: Pick<Line, "id" | "kind" | "quantity">[]; clientIds: number[] };
+  | { action: "order"; visitId: number; requestId: string; lines: (Pick<Line, "id" | "kind" | "quantity"> & { seatId: string })[]; clientIds: number[] };

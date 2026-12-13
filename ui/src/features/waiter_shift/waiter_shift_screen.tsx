@@ -83,8 +83,17 @@ export const WaiterShiftScreen = observer(() => {
     );
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.font = "bold 12px system-ui";
-    for (const { center: { x, y }, due, text } of timerMarks) {
+    for (const { center: { x, y }, due, text, name, width, nameY } of timerMarks) {
+      context.font = "600 11px system-ui";
+      let label = name;
+      if (context.measureText(label).width > width) {
+        const letters = Array.from(name);
+        while (letters.length && context.measureText(letters.join("") + "…").width > width) letters.pop();
+        label = letters.join("") + "…";
+      }
+      context.fillStyle = due ? "#991b1b" : "#17243a";
+      context.fillText(label, x, nameY);
+      context.font = "bold 12px system-ui";
       context.beginPath();
       context.roundRect(x - 31, y + 7, 62, 16, 6);
       context.fillStyle = due ? "#b91c1c" : "#1e3a5f";
@@ -141,7 +150,7 @@ export const WaiterShiftScreen = observer(() => {
         display: store.due.length || store.loading || (!store.visit && store.error) ? "block" : "none" }}>
       {store.due.map(v => (
         <div role="alert" key={v.id} style={{ padding: 12, background: "#fee2e2", color: "#991b1b", borderRadius: 8, marginBottom: 8 }}>
-          Этаж {v.floor}, стол {v.number} — пора подойти к гостям · {store.timerDescription(v)}
+          Этаж {v.floor}, стол {v.number} — пора подойти к гостям · {store.timerDescription(v)} · {store.timerLabel(v)}
           <button disabled={store.loading} onClick={() => store.openReminder(v)} style={{ marginLeft: 10 }}>К столу</button>
         </div>
       ))}

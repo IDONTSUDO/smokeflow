@@ -95,7 +95,13 @@ test("Смена, общий расход, повтор запроса, гост
     { kind: "storage", id: 1, quantity: 1 }, { kind: "recipe", id: 1, quantity: 2 },
   ] };
   await send("/order", { ...order, lines: [] }, 400);
+  await send("/order", { ...order, lines: [{ ...order.lines[0], seatId: "unknown" }] }, 409);
+  order.lines[0].seatId = "s";
   const { id } = await send("/order", order);
+  assert.deepEqual((await send()).visits[0].orders[0].bills, [
+    { seatId: "s", seatNumber: 1, quantities: [1, 0] },
+    { seatId: "", seatNumber: null, quantities: [0, 2] },
+  ]);
   assert.deepEqual(await send("/order", order), { id });
   assert.deepEqual((await send()).visits[0].orders[0].clients, []);
   await send("/order", { ...order, requestId: randomUUID() }, 409);
