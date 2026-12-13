@@ -2,7 +2,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { PhoneInput } from "../../core/ui/input/phone_input";
 import { CrudPage } from "../../core/ui/page/crud_page";
-import { clientFields, contacts, flags, type Client } from "./clients_model";
+import { clientFields, contacts, flags, preferences, type Client } from "./clients_model";
 import { ClientsStore } from "./clients_store";
 
 export const ClientsScreenPath = "/clients";
@@ -18,10 +18,10 @@ export const ClientsScreen = observer(() => {
       feature="clients"
       pageName="Клиенты"
       store={store}
-      defaultHiddenColumns={["id", ...flags.map(field => field.value), "createDate"]}
+      defaultHiddenColumns={["id", ...[...flags, ...preferences].map(field => field.value), "createDate"]}
       replacedColumns={columns}
       mappedColumns={[
-        ...contacts.map(({ value }) => ({ name: value, mapper: (text: string | null) => text || "—" })),
+        ...[...contacts, ...preferences].map(({ value }) => ({ name: value, mapper: (text: string | null) => text || "—" })),
         ...flags.map(({ value }) => ({ name: value, mapper: (enabled: boolean) => enabled ? "Да" : "Нет" })),
         { name: "createDate", mapper: (date: string) => new Date(date).toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow" }) },
       ]}
@@ -77,12 +77,44 @@ export const ClientsScreen = observer(() => {
                   </label>
                 ))}
               </div>
-              {!store.creating && flags.map(({ value, label }) => (
-                <label key={value} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <input type="checkbox" checked={store.draft[value]} onChange={event => store.setField(value, event.target.checked)} />
+              {preferences.map(({ value, label, maxLength }) => (
+                <label key={value} style={{ display: "grid", gap: 4 }}>
                   {label}
+                  <textarea rows={value === "staffComment" ? 3 : 1} maxLength={maxLength}
+                    value={store.draft[value] ?? ""} onChange={event => store.setField(value, event.target.value)}
+                    style={{ minWidth: 0, padding: 8, border: "1px solid #b8c7da", borderRadius: 6, font: "inherit", resize: "vertical" }} />
                 </label>
               ))}
+              <section style={{ padding: 12, borderRadius: 8, background: "#f1f5f9", display: "grid", gap: 8 }}>
+                <strong>Посещения и заказы</strong>
+                {(store.creating || store.history) && <>
+                  <div>Последнее посещение — {store.history?.lastVisit
+                    ? new Date(store.history.lastVisit).toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow" })
+                    : "пока не было"}</div>
+                  <div>Количество посещений — {store.history?.visitCount ?? 0}</div>
+                  {store.history?.orders.length ? (
+                    <details>
+                      <summary style={{ cursor: "pointer" }}>История заказов</summary>
+                      {store.history.orders.map(order => (
+                        <div key={order.id} style={{ padding: "10px 0", borderTop: "1px solid #cbd5e1", overflowWrap: "anywhere" }}>
+                          <strong>№ {order.id} · Стол {order.visit.number}</strong>
+                          <div>{new Date(order.createdAt).toLocaleString("ru-RU", {
+                            timeZone: "Europe/Moscow", dateStyle: "short", timeStyle: "short",
+                          })}</div>
+                          {order.lines.map((line, index) => (
+                            <div key={index}>{line.name} × {line.quantity} {line.unit}</div>
+                          ))}
+                        </div>
+                      ))}
+                      {store.history.hasMore && !store.historyError && (
+                        <button type="button" disabled={store.loadingHistory} onClick={store.loadHistory}>Показать ещё</button>
+                      )}
+                    </details>
+                  ) : <small>Заказов пока нет.</small>}
+                </>}
+                {store.loadingHistory && <span role="status">Загружаем историю…</span>}
+                {store.historyError && <div role="alert">{store.historyError} <button type="button" onClick={store.loadHistory}>Повторить</button></div>}
+              </section>
             </fieldset>
           )}
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 20 }}>

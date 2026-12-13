@@ -29,6 +29,9 @@ import {
   StorageScreen,
   StorageScreenPath,
 } from "../../features/storage/storage_screen";
+import { RecipeScreen, RecipeScreenPath } from "../../features/recipe/recipe_screen";
+import { WaiterShiftScreen, WaiterShiftScreenPath } from "../../features/waiter_shift/waiter_shift_screen";
+
 const sections = [
   {
     path: ReportsScreenPath,
@@ -53,6 +56,18 @@ const sections = [
     label: "Склад",
     icon: IconType.storage,
     element: <StorageScreen />,
+  },
+  {
+    path: WaiterShiftScreenPath,
+    label: "Рабочая смена",
+    icon: IconType.waiterShift,
+    element: <WaiterShiftScreen />,
+  },
+  {
+    path: RecipeScreenPath,
+    label: "Рецепты",
+    icon: IconType.recipes,
+    element: <RecipeScreen />,
   },
   {
     path: SettingsScreenPath,

@@ -1,0 +1,11 @@
+CREATE TABLE "RecipeTag" (
+  "id" SERIAL PRIMARY KEY,
+  "name" VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE "_RecipeToRecipeTag" (
+  "A" INTEGER NOT NULL REFERENCES "Recipe"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "B" INTEGER NOT NULL REFERENCES "RecipeTag"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT "_RecipeToRecipeTag_AB_pkey" PRIMARY KEY ("A", "B")
+);
+CREATE INDEX "_RecipeToRecipeTag_B_index" ON "_RecipeToRecipeTag"("B");

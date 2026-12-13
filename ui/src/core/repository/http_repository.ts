@@ -20,7 +20,7 @@ export class HttpError extends Error {
 }
 
 export class HttpRepository {
-  protected server = "http://localhost:4001";
+  protected server = import.meta.env?.VITE_TUNA === "1" ? "/api" : "http://localhost:4001";
   public async _formDataRequest<T>(
     method: HttpMethod,
     url: string,

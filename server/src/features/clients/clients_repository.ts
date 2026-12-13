@@ -16,6 +16,24 @@ const searchFilter = ({ prop, value, isFlag }: ClientSearchModel): Prisma.Client
 };
 
 export const clientsRepository = {
+  history: (id: number, page: number) => Result.safe(async () => {
+    const where = { clients: { some: { id } } };
+    const [visits, orders] = await client.$transaction([
+      client.tableVisit.aggregate({
+        where: { orders: { some: where } }, _count: true, _max: { openedAt: true },
+      }),
+      client.shiftOrder.findMany({
+        where, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true, createdAt: true, lines: true, visit: { select: { number: true } } },
+        skip: (page - 1) * pageSize, take: pageSize + 1,
+      }),
+    ], { isolationLevel: "RepeatableRead" });
+    return {
+      visitCount: visits._count, lastVisit: visits._max.openedAt,
+      orders: orders.slice(0, pageSize), hasMore: orders.length > pageSize,
+    };
+  }),
+
   readPage: (page: number, search?: ClientSearchModel) => Result.safe(async () => {
     const where = search && searchFilter(search);
     const [data, totalCount] = await client.$transaction([

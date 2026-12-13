@@ -6,6 +6,19 @@ export default defineConfig(({ mode }) => {
   const isProduction = mode === "production";
 
   return {
+    preview: process.env.VITE_TUNA === "1" ? {
+      host: "127.0.0.1",
+      port: 4173,
+      strictPort: true,
+      proxy: {
+        "/api/": {
+          target: "http://127.0.0.1:4001",
+          changeOrigin: true,
+          rewrite: path => path.slice(4),
+        },
+        "/socket.io/": { target: "http://127.0.0.1:4001", ws: true, changeOrigin: true },
+      },
+    } : undefined,
     plugins: isProduction
       ? [
         react({

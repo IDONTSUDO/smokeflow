@@ -21,6 +21,11 @@ model Admin {
 }
 
 model Client {
+  strengthPreference            String? @db.VarChar(100)
+  favoriteFlavors               String? @db.VarChar(500)
+  excludedFlavors               String? @db.VarChar(500)
+  staffComment                  String? @db.VarChar(2000)
+  shiftOrders ShiftOrder[]
   id                            Int      @id @default(autoincrement())
   createDate                    DateTime @default(now())
   isTelegrammMessengerIntegrate Boolean  @default(false)
@@ -37,9 +42,10 @@ model Client {
 }
 
 model Storage {
+  recipeComponents RecipeComponent[]
   id                 Int                 @id @default(autoincrement())
   currentBalance     Int
-  actualBalance      Int
+  actualBalance      Decimal             @db.Decimal(16, 6)
   name               String
   // себе стоймость за единицу
   unitCost           Float
@@ -47,6 +53,10 @@ model Storage {
   unitsOfMeasurement String
   productType        String?
   typeRecord         ProductType? @relation(fields: [productType], references: [name])
+  category           String?
+  categoryRecord     ProductCategory? @relation(fields: [category], references: [name])
+  brand              String?
+  brandRecord        ProductBrand? @relation(fields: [brand], references: [name])
   attachments        StorageAttachment[]
 }
 
@@ -112,4 +122,79 @@ model ProductType {
   name  String    @unique
   key   String    @unique
   items Storage[]
+}
+
+model ProductCategory {
+  id    Int       @id @default(autoincrement())
+  name  String    @unique
+  key   String    @unique
+  items Storage[]
+}
+
+model ProductBrand {
+  id    Int       @id @default(autoincrement())
+  name  String    @unique
+  key   String    @unique
+  items Storage[]
+}
+
+model Recipe {
+  id         Int               @id @default(autoincrement())
+  name       String            @db.VarChar(200)
+  description String?
+  salePrice  Decimal?          @db.Decimal(12, 2)
+  components RecipeComponent[]
+  tags       RecipeTag[]
+}
+
+model RecipeComponent {
+  recipeId  Int
+  storageId Int
+  quantity  Decimal @db.Decimal(16, 6)
+  recipe    Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  storage   Storage @relation(fields: [storageId], references: [id], onDelete: Restrict)
+
+  @@id([recipeId, storageId])
+  @@index([storageId])
+}
+
+model RecipeTag {
+  id      Int      @id @default(autoincrement())
+  name    String   @unique @db.VarChar(50)
+  recipes Recipe[]
+}
+
+model TimerTemplate {
+  id      Int    @id @default(autoincrement())
+  name    String @db.VarChar(80)
+  minutes Int
+}
+
+model TableVisit {
+  timerName String? @db.VarChar(80)
+  timerComment String? @db.VarChar(300)
+  remindAt  DateTime?
+  id        Int          @id @default(autoincrement())
+  floor     Int
+  tableId   String
+  number    Int
+  activeKey String?      @unique
+  openedAt  DateTime     @default(now())
+  closedAt  DateTime?
+  orders    ShiftOrder[]
+}
+
+model ShiftOrder {
+  bills     Json       @default("[]")
+  billRevision Int     @default(0)
+  id        Int        @id @default(autoincrement())
+  visitId   Int
+  visit     TableVisit @relation(fields: [visitId], references: [id])
+  createdAt DateTime   @default(now())
+  waiterId  Int
+  lines     Json
+  clients   Client[]
+  requestId String     @unique @db.Uuid
+
+  @@index([visitId])
 }

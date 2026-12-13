@@ -16,7 +16,29 @@ export const flags = [
   { value: "userIsBlockBotMax", label: "Клиент заблокировал бота в MAX" },
 ] as const;
 
+export const preferences = [
+  { value: "strengthPreference", label: "Предпочтения по крепости", maxLength: 100 },
+  { value: "favoriteFlavors", label: "Любимые вкусы", maxLength: 500 },
+  { value: "excludedFlavors", label: "Стоп-лист вкусов", maxLength: 500 },
+  { value: "staffComment", label: "Комментарий персонала", maxLength: 2000 },
+] as const;
+
+export const historySchema = z.object({
+  visitCount: z.number().int(),
+  lastVisit: z.string().nullable(),
+  hasMore: z.boolean(),
+  orders: z.array(z.object({
+    id: z.number(), createdAt: z.string(), visit: z.object({ number: z.number() }),
+    lines: z.array(z.object({ name: z.string(), quantity: z.number(), unit: z.string() })),
+  })),
+});
+export type ClientHistory = z.infer<typeof historySchema>;
+
 export const clientSchema = z.object({
+  strengthPreference: z.string().nullable(),
+  favoriteFlavors: z.string().nullable(),
+  excludedFlavors: z.string().nullable(),
+  staffComment: z.string().nullable(),
   fullName: z.string().nullable(),
   phone: z.string().nullable(),
   telegrammMessengerUserName: z.string().nullable(),
@@ -40,7 +62,7 @@ export const clientsPageSchema = z.object({
 export type Client = z.infer<typeof clientSchema>;
 export type ClientInput = Omit<Client, "id" | "createDate">;
 export const clientFields = [
-  ...contacts, ...flags,
+  ...contacts, ...preferences, ...flags,
   { value: "id", label: "ID" },
   { value: "createDate", label: "Дата создания" },
 ] as const;

@@ -9,6 +9,7 @@ export const drawFloorPlan = (
   frame: Frame | null,
   selectionFrame: Frame | null,
   tableOutline: Point[],
+  occupied?: ReadonlySet<string>,
 ) => {
   const { left, top, right, bottom } = bounds;
   context.fillStyle = "#fbfcfe";
@@ -27,7 +28,7 @@ export const drawFloorPlan = (
   context.stroke();
 
   for (const element of elements) {
-    drawElement(context, element, selectedIds.has(element.id));
+    drawElement(context, element, selectedIds.has(element.id), occupied?.has(element.id));
   }
   if (tableOutline.length > 0) {
     context.beginPath();
@@ -67,7 +68,7 @@ function traceOutline(context: CanvasRenderingContext2D, [first, ...rest]: Point
   for (const point of rest) context.lineTo(point.x, point.y);
 }
 
-function drawElement(context: CanvasRenderingContext2D, element: PlanElement, selected: boolean) {
+function drawElement(context: CanvasRenderingContext2D, element: PlanElement, selected: boolean, occupied = false) {
   context.beginPath();
   context.lineWidth = selected ? 3 : 1.5;
   context.strokeStyle = selected ? "#2563eb" : "#657995";
@@ -85,7 +86,7 @@ function drawElement(context: CanvasRenderingContext2D, element: PlanElement, se
     context.fillStyle = "#fef3c7";
     context.arc(x, y, seatRadius, 0, 2 * Math.PI);
   } else {
-    context.fillStyle = "#dbeafe";
+    context.fillStyle = occupied ? "#fed7aa" : "#dbeafe";
     if (element.outline) {
       traceOutline(context, element.outline);
       context.closePath();

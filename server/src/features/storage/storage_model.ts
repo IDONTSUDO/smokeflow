@@ -22,25 +22,51 @@ export class StorageModel {
   @MaxLength(50)
   productType?: string | null;
 
-  @IsInt()
-  @Min(0)
-  @Max(2147483647)
-  initialBalance!: number;
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  brand?: string | null;
 
-  @IsInt()
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  category?: string | null;
+
+  @IsNumber({ maxDecimalPlaces: 6 })
   @Min(0)
   @Max(2147483647)
   unitCost!: number;
 }
 
+export class StorageCreateModel extends StorageModel {
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  initialBalance!: number;
+}
+
 export class StorageEditModel extends StorageModel {
-  @IsNumber()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
   id!: number;
+
+  @IsNumber({ maxDecimalPlaces: 6 })
+  @Min(0)
+  @Max(2147483647)
+  actualBalance!: number;
+
+  @IsNumber({ maxDecimalPlaces: 6 })
+  @Min(0)
+  @Max(2147483647)
+  previousBalance!: number;
 }
 
 export class StorageSearchModel {
-  @IsIn(["name", "unitsOfMeasurement", "productType"])
-  field!: "name" | "unitsOfMeasurement" | "productType";
+  @IsIn(["name", "unitsOfMeasurement", "category", "brand", "productType"])
+  field!: "name" | "unitsOfMeasurement" | "category" | "brand" | "productType";
 
   @Transform(trim)
   @IsString()

@@ -46,6 +46,7 @@ export enum IconType {
   left,
   settings,
   storage,
+  waiterShift,
 }
 
 export const Icon: React.FC<{

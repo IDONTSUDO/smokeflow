@@ -14,3 +14,12 @@ build
 !/prisma/migrations/20261212010000_client_messengers/
 !/prisma/migrations/20261212020000_remove_client_username/
 !/prisma/migrations/20261212030000_product_types/
+!/prisma/migrations/20261213010000_recipes/
+!/prisma/migrations/20261213020000_recipe_sale_price/
+!/prisma/migrations/20261213030000_recipe_description/
+!/prisma/migrations/20261213040000_recipe_tags/
+!/prisma/migrations/20261213050000_table_visits/
+!/prisma/migrations/20261213060000_storage_categories_brands/
+!/prisma/migrations/20261213070000_client_preferences/
+!/prisma/migrations/20261213080000_shift_bills_timer/
+!/prisma/migrations/20261213090000_timer_templates/

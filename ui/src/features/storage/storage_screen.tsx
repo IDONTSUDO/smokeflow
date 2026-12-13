@@ -2,7 +2,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 
 import { CrudPage } from "../../core/ui/page/crud_page";
-import { columnLabels, storageFields } from "./storage_model";
+import { columnLabels, storageFields, type StorageItem } from "./storage_model";
 import { CatalogInput } from "./catalog_input";
 import { StorageStore } from "./storage_store";
 
@@ -19,10 +19,19 @@ export const StorageScreen = observer(() => {
       feature="storage"
       pageName="Склад"
       store={store}
-      isEditable={true}
+      addingColumns={[{
+        name: "Действия",
+        jsx: (item: StorageItem) => (
+          <button type="button" onClick={() => store.edit(item)} disabled={store.isSavingEdit || store.isLoading}
+            aria-label={`Редактировать позицию ${item.name}`}
+            style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #cbd5e1", background: "#fff", color: "#1d4ed8", cursor: "pointer" }}>
+            Изменить
+          </button>
+        ),
+      }]}
       isNeedDelete={false}
       missingKey={["id"]}
-      mappedColumns={[{ name: "productType", mapper: (type: string | null) => type ?? "—" }]}
+      mappedColumns={["productType", "category", "brand"].map(name => ({ name, mapper: (value: string | null) => value ?? "—" }))}
       replacedColumns={Object.entries(columnLabels).map(([name, replace]) => ({ name, replace }))}
       modalLabelledBy="storage-create-title"
       modalStyle={{
@@ -34,7 +43,7 @@ export const StorageScreen = observer(() => {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void store.create();
+            void store.save();
           }}
           style={{ margin: 0 }}
         >
@@ -42,7 +51,7 @@ export const StorageScreen = observer(() => {
             id="storage-create-title"
             style={{ margin: "0 0 12px", fontSize: 18 }}
           >
-            Новая позиция
+            {store.editing ? "Редактирование позиции" : "Новая позиция"}
           </h2>
           <fieldset
             disabled={store.isSavingEdit}
@@ -59,20 +68,17 @@ export const StorageScreen = observer(() => {
             }}
           >
             {storageFields.map(({ key, label, maxLength }) => (
-              key === "unitsOfMeasurement" || key === "productType" ? (
+              key === "unitsOfMeasurement" || key === "productType" || key === "category" || key === "brand" ? (
                 <CatalogInput key={key} store={store.catalogs[key]} label={label} maxLength={maxLength} />
               ) : <label key={key} style={{ display: "grid", gap: 4, gridColumn: key === "name" ? "1 / -1" : undefined }}>
-                {label}
+                {key === "initialBalance" && store.editing ? "Фактический остаток" : label}
                 <input
                   required
                   autoFocus={key === "name"}
-                  maxLength={maxLength}
+                  maxLength={key === "initialBalance" && store.editing ? 17 : maxLength}
                   value={store.draft[key]}
-                  inputMode={
-                    key === "initialBalance" || key === "unitCost"
-                      ? "numeric"
-                      : undefined
-                  }
+                  inputMode={key === "name" ? undefined : key === "initialBalance" && !store.editing ? "numeric" : "decimal"}
+                  placeholder={key === "unitCost" ? "Например, 12,50" : undefined}
                   onChange={(event) => store.setField(key, event.target.value)}
                   style={{
                     padding: 8,
@@ -110,7 +116,7 @@ export const StorageScreen = observer(() => {
                 color: "#fff",
               }}
             >
-              {store.isSavingEdit ? "Сохраняем…" : "Добавить на склад"}
+              {store.isSavingEdit ? "Сохраняем…" : store.editing ? "Сохранить" : "Добавить на склад"}
             </button>
           </div>
         </form>

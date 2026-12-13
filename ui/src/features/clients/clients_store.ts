@@ -2,9 +2,10 @@ import { CrudSearchStore } from "../../core/store/crud_search_store";
 import { Result } from "../../core/helper/result";
 import { makeAutoObservable, runInAction } from "mobx";
 import { clientsRepository } from "./clients_http_repository";
-import { clientFields, contacts, flags, type Client, type ClientInput, type ClientSearch, type ClientsPage } from "./clients_model";
+import { clientFields, contacts, flags, preferences, type ClientHistory, type Client, type ClientInput, type ClientSearch, type ClientsPage } from "./clients_model";
 
 const emptyClient = (): ClientInput => ({
+  strengthPreference: null, favoriteFlavors: null, excludedFlavors: null, staffComment: null,
   fullName: null, phone: null, telegrammMessengerUserName: null, maxMessengerUserName: null,
   isTelegrammMessengerIntegrate: false, isMaxMessengerIntegrate: false, isBlockMessages: false,
   userIsBlockBotTelegramm: false, userIsBlockBotMax: false,
@@ -72,6 +73,31 @@ export class ClientsStore {
     return flags.some(field => field.value === this.search.field);
   }
 
+  history: ClientHistory | null = null;
+  historyError = "";
+  loadingHistory = false;
+  private historyPage = 0;
+  private historyRequest = 0;
+
+  async loadHistory() {
+    if (!this.selected || this.loadingHistory) return;
+    const request = ++this.historyRequest;
+    this.loadingHistory = true;
+    this.historyError = "";
+    const result = await clientsRepository.history(this.selected.id, this.historyPage + 1);
+    runInAction(() => {
+      if (request !== this.historyRequest) return;
+      this.loadingHistory = false;
+      result.fold(
+        data => {
+          this.history = { ...data, orders: [...(this.history?.orders ?? []), ...data.orders] };
+          this.historyPage++;
+        },
+        error => { this.historyError = error; },
+      );
+    });
+  }
+
   modalShow() {
     this.open(null);
   }
@@ -79,6 +105,12 @@ export class ClientsStore {
   open(client: Client | null, deleting = false) {
     if (this.isSavingEdit || this.isLoading) return;
     this.selected = client;
+    this.historyRequest++;
+    this.historyPage = 0;
+    this.history = null;
+    this.historyError = "";
+    this.loadingHistory = false;
+    if (client && !deleting) void this.loadHistory();
     this.deleting = deleting;
     this.draft = emptyClient();
     if (client) {
@@ -137,7 +169,7 @@ export class ClientsStore {
   async submit() {
     if (this.isSavingEdit || !this.isModalOpen || this.isLoading) return;
     const input = { ...this.draft };
-    for (const { value } of contacts) input[value] = input[value]?.trim() || null;
+    for (const { value } of [...contacts, ...preferences]) input[value] = input[value]?.trim() || null;
     if (!this.deleting && input.phone && input.phone !== this.selected?.phone && !/^\+7\d{10}$/.test(input.phone)) {
       this.editError = "Введите 10 цифр после +7 или очистите поле телефона.";
       return;

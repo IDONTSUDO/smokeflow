@@ -43,7 +43,7 @@ export const Sidebar = ({ items, onLogout, logoutError }: {
           })}
         >
           <NavIcon type={icon} size={22} />
-          <span>{label}</span>
+          <span style={{ textAlign: "center" }}>{label}</span>
         </NavLink>
       ))}
     </nav>

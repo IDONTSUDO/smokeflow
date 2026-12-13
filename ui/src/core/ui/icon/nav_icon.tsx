@@ -33,6 +33,18 @@ const paths: Partial<Record<IconType, React.ReactNode>> = {
       <path d="M7 20v-8h10v8M7 16h10" />
     </>
   ),
+  [IconType.waiterShift]: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 6v6l4 2" />
+    </>
+  ),
+  [IconType.recipes]: (
+    <>
+      <path d="M5 17V5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1 0-4h12" />
+      <path d="M9 8h6M9 12h4" />
+    </>
+  ),
   [IconType.exit]: (
     <>
       <path d="M11 4H5v16h6M10 12h10M16 8l4 4-4 4" />

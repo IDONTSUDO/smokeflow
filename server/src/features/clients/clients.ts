@@ -19,6 +19,25 @@ import { ClassConstructor } from "class-transformer";
 export const featureDbModel = "client";
 
 export class ClientsModel {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  strengthPreference?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  favoriteFlavors?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  excludedFlavors?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  staffComment?: string | null;
   @ValidateIf((_, value: unknown) => value !== undefined)
   @IsBoolean()
   isTelegrammMessengerIntegrate?: boolean;
@@ -139,10 +158,35 @@ export class CreateNewClients extends CallbackStrategyCreateDbModel<ClientsCreat
   dbCollectionName: string = featureDbModel;
 }
 
+class ClientHistoryModel {
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  id!: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(99999999)
+  page!: number;
+}
+
+class ClientHistory extends CallbackStrategyWithValidationModel<ClientHistoryModel> {
+  dbCollectionName = featureDbModel;
+  validationModel = ClientHistoryModel;
+
+  async call({ id, page }: ClientHistoryModel) {
+    return (await clientsRepository.history(id, page)).fold(
+      data => Result.ok(data),
+      () => Result.error(new HttpStrategyError(503, "Не удалось загрузить историю заказов.")),
+    );
+  }
+}
+
 export class ClientsFeature extends FeatureHttpController {
   constructor() {
     super();
     this.subRoutes = [
+      new SubRouter("/clients/history", new ClientHistory(), AccessLevel.user, "POST"),
       new SubRouter("/get/all/clients", new GetAllClients(), AccessLevel.user, "GET"),
       new SubRouter("/edit/clients", new EditClients(), AccessLevel.user, "PUT"),
       new SubRouter("/find/clients", new FindClients(), AccessLevel.user, "POST"),

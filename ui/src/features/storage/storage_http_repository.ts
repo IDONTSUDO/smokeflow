@@ -5,7 +5,7 @@ import {
  HttpMethod, HttpRepository,
 } from '../../core/repository/http_repository';
 import type {
- CatalogField, StorageInput, StorageSearch,
+ CatalogField, StorageEditInput, StorageInput, StorageSearch,
 } from './storage_model';
 import {
  storageItemSchema, storagePageSchema,
@@ -18,7 +18,7 @@ const request = async <T>(
   path: string,
   schema: z.ZodType<T>,
   message: string,
-  body?: { name: string } | StorageInput | (StorageSearch & { page: number }),
+  body?: { name: string } | StorageInput | StorageEditInput | (StorageSearch & { page: number }),
 ): Promise<Result<string, T>> =>
   (await http._jsonRequest<unknown>(method, path, body)).fold(
     (data) => {
@@ -28,17 +28,25 @@ const request = async <T>(
     },
     ({ status }) => Result.error(status === 401
       ? 'Войдите в учётную запись заново.'
-      : message),
+      : status === 409 ? 'Остаток изменился или позиция удалена. Закройте форму и откройте позицию заново.' : message),
   );
 
+const catalogs = {
+  unitsOfMeasurement: { path: 'measurement-unit', key: 'units' },
+  productType: { path: 'product-type', key: 'types' },
+  category: { path: 'product-category', key: 'categories' },
+  brand: { path: 'product-brand', key: 'brands' },
+} satisfies Record<CatalogField, { path: string; key: string }>;
+
 export const storageRepository = {
-  searchCatalog: (field: CatalogField, name: string) => field === 'productType'
-    ? request(HttpMethod.POST, '/search/product-type', z.object({ types: z.array(z.string()) }).transform(data => data.types),
-      'Не удалось загрузить типы товаров.', { name })
-    : request(HttpMethod.POST, '/search/measurement-unit', z.object({ units: z.array(z.string()) }).transform(data => data.units),
-      'Не удалось загрузить единицы измерения.', { name }),
+  searchCatalog: (field: CatalogField, name: string) => {
+    const { path, key } = catalogs[field];
+    return request(HttpMethod.POST, `/search/${path}`,
+      z.object({ [key]: z.array(z.string()) }).transform(data => data[key]),
+      'Не удалось загрузить справочник.', { name });
+  },
   createEntry: (field: CatalogField, name: string) => request(
-    HttpMethod.POST, field === 'productType' ? '/create/new/product-type' : '/create/new/measurement-unit',
+    HttpMethod.POST, `/create/new/${catalogs[field].path}`,
     z.object({ name: z.string() }), 'Не удалось добавить запись в справочник.', { name },
   ),
   read: (page: number) => request(
@@ -48,6 +56,10 @@ export const storageRepository = {
   search: (page: number, search: StorageSearch) => request(
     HttpMethod.POST, '/search/storage', storagePageSchema,
     'Не удалось выполнить поиск по складу.', { ...search, page },
+  ),
+  update: (input: StorageEditInput) => request(
+    HttpMethod.PUT, '/edit/storage', storageItemSchema,
+    'Не удалось изменить позицию.', input,
   ),
   create: (input: StorageInput) => request(
     HttpMethod.POST, '/create/new/storage', storageItemSchema,

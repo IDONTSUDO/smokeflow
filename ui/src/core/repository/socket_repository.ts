@@ -2,7 +2,7 @@ import { Socket, io } from "socket.io-client";
 import { Result } from "../helper/result";
 
 export class SocketRepository {
-  serverURL = "ws://localhost:4001";
+  serverURL = import.meta.env?.VITE_TUNA === "1" ? window.location.origin : "ws://localhost:4001";
   socket: Socket | undefined;
 
   async connect(jwt: string): Promise<Result<boolean, boolean>> {

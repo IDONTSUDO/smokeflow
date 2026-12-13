@@ -2,6 +2,13 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "SmokeFlow через Tuna",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "command": "bash .vscode/tuna.sh"
+    },
+    {
       "name": "Frontend (Vite)",
       "type": "node",
       "request": "launch",
